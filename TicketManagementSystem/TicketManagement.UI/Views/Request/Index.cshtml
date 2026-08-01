@@ -1,0 +1,541 @@
+@model TicketManagement.UI.Controllers.RequestListViewModel
+@{
+    ViewData["Title"] = "Talepler - Talep Yönetim Sistemi";
+}
+
+<div class="row">
+    <div class="col-12">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="mb-1">
+                    <i class="fas fa-clipboard-list me-2 text-primary"></i>
+                    Talepler
+                </h2>
+                <p class="text-muted mb-0">
+                    @if (Model.IsYetkili)
+                    {
+                        <span>Tüm sistem talepleri</span>
+                    }
+                    else
+                    {
+                        <span>Sizin oluşturduğunuz talepler</span>
+                    }
+                    - Toplam: <strong>@Model.Requests.Count</strong>
+                </p>
+            </div>
+            
+            @if (Model.IsYetkili)
+            {
+                <div>
+                    <a href="@Url.Action("Create")" class="btn btn-danger btn-lg">
+                        <i class="fas fa-plus me-2 text-red"></i>
+                        <span class="text-red">Yeni Talep Oluştur</span>
+                    </a>
+                </div>
+            }
+        </div>
+
+        <!-- Filters -->
+        <div class="card shadow-sm mb-4">
+            <div class="card-body py-3">
+                <form method="get" class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label for="status" class="form-label small text-muted">
+                            <i class="fas fa-filter me-1"></i>Duruma Göre Filtrele
+                        </label>
+                        <select name="status" id="status" class="form-select">
+                            @foreach (var option in Model.StatusOptions)
+                            {
+                                <option value="@option.Value" selected="@(option.Value == Model.StatusFilter)">
+                                    @option.Text
+                                </option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="search" class="form-label small text-muted">
+                            <i class="fas fa-search me-1"></i>Başlık, İçerik, ID, Kişi, Durum veya Öncelik Ara
+                        </label>
+                        <div class="position-relative">
+                            <input type="text" name="search" id="search" class="form-control" 
+                                   placeholder="Dinamik arama - En az 2 karakter yazın..." value="@Model.SearchQuery"
+                                   autocomplete="off">
+                            <div id="searchResults" class="position-absolute w-100 bg-white border rounded shadow-lg d-none" 
+                                 style="top: 100%; z-index: 1000; max-height: 400px; overflow-y: auto;">
+                                <!-- Dinamik sonuçlar burada görünecek -->
+                            </div>
+                            <div id="searchLoading" class="position-absolute end-0 top-50 translate-middle-y me-3 d-none">
+                                <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                    <span class="visually-hidden">Aranıyor...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-search me-1"></i>Filtrele
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Requests Table -->
+        @if (Model.Requests.Any())
+        {
+            <div class="card shadow">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="5%">#</th>
+                                <th width="25%">Başlık & İçerik</th>
+                                <th width="15%">Durum</th>
+                                <th width="15%">Oluşturan</th>
+                                <th width="15%">Atanan</th>
+                                <th width="10%">Öncelik</th>
+                                <th width="10%">Tarih</th>
+                                <th width="5%">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var request in Model.Requests)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-light text-dark">@request.Id</span>
+                                    </td>
+                                    <td>
+                                        <div class="mb-1">
+                                            <strong>@request.Title</strong>
+                                        </div>
+                                        <small class="text-muted">
+                                            @(request.Message.Length > 80 ? request.Message.Substring(0, 80) + "..." : request.Message)
+                                        </small>
+                                        
+                                        @if (request.ExpirationDate.HasValue)
+                                        {
+                                            <div class="mt-1">
+                                                @if (request.ExpirationDate < DateTime.Now && request.Status != "Bitti" && request.Status != "Iptal")
+                                                {
+                                                    <small class="badge bg-danger">
+                                                        <i class="fas fa-clock me-1"></i>Süresi Dolmuş!
+                                                    </small>
+                                                }
+                                                else if (request.ExpirationDate <= DateTime.Now.AddHours(24))
+                                                {
+                                                    <small class="badge bg-warning text-dark">
+                                                        <i class="fas fa-exclamation-triangle me-1"></i>Yakında Dolacak
+                                                    </small>
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        @switch (request.Status)
+                                        {
+                                            case "Bekliyor":
+                                                <span class="badge bg-warning"><i class="fas fa-clock me-1"></i>Bekliyor</span>
+                                                break;
+                                            case "Onaylandi":
+                                                <span class="badge bg-primary"><i class="fas fa-check me-1"></i>Onaylandı</span>
+                                                break;
+                                            case "IslemeAlindi":
+                                                <span class="badge bg-info"><i class="fas fa-cogs me-1"></i>İşlemde</span>
+                                                break;
+                                            case "Bitti":
+                                                <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Bitti</span>
+                                                break;
+                                            case "Iptal":
+                                                <span class="badge bg-danger"><i class="fas fa-times me-1"></i>İptal</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-secondary">@request.Status</span>
+                                                break;
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (request.CreatedBy != null)
+                                        {
+                                            <div class="d-flex align-items-center">
+                                                <div class="user-avatar-sm me-2">
+                                                    @request.CreatedBy.FullName?.Substring(0, 1).ToUpper()
+                                                </div>
+                                                <div>
+                                                    <div class="small fw-bold">@request.CreatedBy.FullName</div>
+                                                    <small class="text-muted">@request.CreatedBy.UserName</small>
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted">Bilinmiyor</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (request.AssignedTo != null)
+                                        {
+                                            <div class="d-flex align-items-center">
+                                                <div class="user-avatar-sm me-2">
+                                                    @request.AssignedTo.FullName?.Substring(0, 1).ToUpper()
+                                                </div>
+                                                <div>
+                                                    <div class="small fw-bold">@request.AssignedTo.FullName</div>
+                                                    <small class="text-muted">@request.AssignedTo.UserName</small>
+                                                </div>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <small class="text-muted">Atanmamış</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        @switch (request.Priority)
+                                        {
+                                            case 4: // Kritik
+                                                <span class="badge bg-danger">Kritik</span>
+                                                break;
+                                            case 3: // Yüksek
+                                                <span class="badge bg-warning text-dark">Yüksek</span>
+                                                break;
+                                            case 2: // Normal
+                                                <span class="badge bg-info">Normal</span>
+                                                break;
+                                            case 1: // Düşük
+                                                <span class="badge bg-secondary">Düşük</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-secondary">@request.PriorityName</span>
+                                                break;
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="small">
+                                            <div>@request.CreateDate.ToString("dd.MM.yyyy")</div>
+                                            <small class="text-muted">@request.CreateDate.ToString("HH:mm")</small>
+                                        </div>
+                                        @if (request.EstimatedDuration.HasValue)
+                                        {
+                                            <small class="text-info">
+                                                <i class="fas fa-clock me-1"></i>@request.EstimatedDuration sa
+                                            </small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="@Url.Action("Details", new { id = request.Id })" 
+                                               class="btn btn-sm btn-outline-primary" title="Detaylar">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            
+                                            @if (Model.IsYetkili)
+                                            {
+                                                <a href="@Url.Action("Edit", new { id = request.Id })" 
+                                                   class="btn btn-sm btn-outline-warning" title="Düzenle">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                                
+                                                <button type="button" class="btn btn-sm btn-outline-danger" 
+                                                        title="Sil" onclick="confirmDelete('@request.Id', '@request.Title')">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            }
+                                            
+                                            @{
+                                                var canChangeStatus = Model.IsYetkili || 
+                                                    (request.AssignedTo?.Id == Model.CurrentUser?.Id && 
+                                                     request.Status != "Bitti" && request.Status != "Iptal");
+                                                var isAssignedToUser = request.AssignedTo?.Id == Model.CurrentUser?.Id;
+                                            }
+                                            
+                                            @if (canChangeStatus)
+                                            {
+                                                <div class="btn-group" role="group">
+                                                    <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" 
+                                                            data-bs-toggle="dropdown" title="Durum Değiştir">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <ul class="dropdown-menu">
+                                                        @if (request.Status == "Bekliyor" && Model.IsYetkili)
+                                                        {
+                                                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@request.Id', 'Onaylandi')">
+                                                                <i class="fas fa-check text-success me-2"></i>Onayla
+                                                            </a></li>
+                                                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@request.Id', 'Iptal')">
+                                                                <i class="fas fa-times text-danger me-2"></i>İptal Et
+                                                            </a></li>
+                                                        }
+                                                        
+                                                        @if (request.Status == "Onaylandi")
+                                                        {
+                                                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@request.Id', 'IslemeAlindi')">
+                                                                <i class="fas fa-cogs text-info me-2"></i>İşleme Al
+                                                            </a></li>
+                                                            @if (Model.IsYetkili)
+                                                            {
+                                                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@request.Id', 'Iptal')">
+                                                                    <i class="fas fa-times text-danger me-2"></i>İptal Et
+                                                                </a></li>
+                                                            }
+                                                        }
+                                                        
+                                                        @if (request.Status == "IslemeAlindi")
+                                                        {
+                                                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@request.Id', 'Bitti')">
+                                                                <i class="fas fa-check-circle text-success me-2"></i>Tamamla
+                                                            </a></li>
+                                                            <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@request.Id', 'Onaylandi')">
+                                                                <i class="fas fa-undo text-warning me-2"></i>Geri Al
+                                                            </a></li>
+                                                        }
+                                                    </ul>
+                                                </div>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+        else
+        {
+            <!-- Empty State -->
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="fas fa-inbox fa-4x text-muted"></i>
+                </div>
+                <h4 class="text-muted">Henüz Talep Bulunmuyor</h4>
+                <p class="text-muted mb-4">
+                    @if (Model.IsYetkili)
+                    {
+                        <span>Sistemde henüz hiç talep oluşturulmamış.</span>
+                    }
+                    else
+                    {
+                        <span>Henüz hiç talep oluşturmadınız.</span>
+                    }
+                </p>
+                
+                @if (Model.IsYetkili)
+                {
+                    <a href="@Url.Action("Create")" class="btn btn-success btn-lg">
+                        <i class="fas fa-plus me-2"></i>İlk Talebi Oluştur
+                    </a>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Durum değiştirme fonksiyonu
+        function changeStatus(requestId, newStatus) {
+            if (confirm('Talep durumunu değiştirmek istediğinizden emin misiniz?')) {
+                $.post('@Url.Action("ChangeStatus")', {
+                    id: requestId,
+                    newStatus: newStatus,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                })
+                .done(function(response) {
+                    if (response.success) {
+                        showAlert('success', response.message);
+                        // Sayfayı yenile
+                        setTimeout(function() {
+                            window.location.reload();
+                        }, 1500);
+                    } else {
+                        showAlert('danger', response.message);
+                    }
+                })
+                .fail(function() {
+                    showAlert('danger', 'Bir hata oluştu. Lütfen tekrar deneyin.');
+                });
+            }
+        }
+
+        // Alert gösterme fonksiyonu
+        function showAlert(type, message) {
+            const alertHtml = `
+                <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
+                     style="top: 80px; right: 20px; z-index: 9999; min-width: 300px;" role="alert">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            $('body').append(alertHtml);
+            
+            // 5 saniye sonra otomatik kapat
+            setTimeout(function() {
+                $('.alert').alert('close');
+            }, 5000);
+        }
+
+        // Talep silme onayı
+        function confirmDelete(requestId, requestTitle) {
+            $('#deleteRequestId').val(requestId);
+            $('#deleteRequestTitle').text(requestTitle);
+            $('#deleteConfirmModal').modal('show');
+        }
+
+        // Talep silme işlemi
+        function deleteRequest() {
+            const requestId = $('#deleteRequestId').val();
+            const $deleteBtn = $('#confirmDeleteBtn');
+            
+            // Loading state
+            $deleteBtn.prop('disabled', true);
+            $deleteBtn.html('<i class="fas fa-spinner fa-spin me-2"></i>Siliniyor...');
+            
+            $.ajax({
+                url: '@Url.Action("Delete")',
+                type: 'POST',
+                data: {
+                    id: requestId,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(response) {
+                    if (response.success) {
+                        $('#deleteConfirmModal').modal('hide');
+                        showAlert('success', response.message);
+                        // Sayfayı yenile
+                        setTimeout(function() {
+                            location.reload();
+                        }, 1000);
+                    } else {
+                        showAlert('danger', response.message);
+                        $deleteBtn.prop('disabled', false);
+                        $deleteBtn.html('<i class="fas fa-trash me-2"></i>Sil');
+                    }
+                },
+                error: function() {
+                    showAlert('danger', 'Talep silinirken hata oluştu.');
+                    $deleteBtn.prop('disabled', false);
+                    $deleteBtn.html('<i class="fas fa-trash me-2"></i>Sil');
+                }
+            });
+        }
+
+        // Form otomatik submit (filtreler değiştiğinde)
+        $('#status, #search').on('change input', function() {
+            // Debounce search input
+            if (this.id === 'search') {
+                clearTimeout(this.delay);
+                this.delay = setTimeout(function() {
+                    $(this).closest('form').submit();
+                }.bind(this), 500);
+            } else {
+                $(this).closest('form').submit();
+            }
+        });
+    </script>
+}
+
+<style>
+    .user-avatar-sm {
+        width: 24px;
+        height: 24px;
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 0.7rem;
+        flex-shrink: 0;
+    }
+    
+    .table td {
+        vertical-align: middle;
+    }
+    
+    .card {
+        border-radius: 10px;
+    }
+    
+    .btn-group .dropdown-menu {
+        min-width: 150px;
+    }
+    
+    .badge {
+        font-size: 0.75rem;
+    }
+</style>
+
+<!-- Silme Onay Modal -->
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteConfirmModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="deleteConfirmModalLabel">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Talep Silme Onayı
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="deleteRequestId" />
+                
+                <div class="text-center">
+                    <i class="fas fa-trash fa-3x text-danger mb-3"></i>
+                    <h6>Bu talebi silmek istediğinizden emin misiniz?</h6>
+                    <p class="text-muted mb-0">
+                        <strong id="deleteRequestTitle"></strong>
+                    </p>
+                    <p class="text-muted small mt-2">
+                        <i class="fas fa-exclamation-circle me-1"></i>
+                        Bu işlem geri alınamaz! Talep ile ilgili tüm notlar ve geçmiş kayıtları da silinir.
+                    </p>
+                </div>
+                
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-info-circle me-2"></i>
+                    <strong>Uyarı:</strong> Bu işlem yalnızca Admin yetkisi ile gerçekleştirilebilir.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-1"></i>İptal
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn" onclick="deleteRequest()">
+                    <i class="fas fa-trash me-2"></i>Sil
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+@section Styles {
+<style>
+    .search-result {
+        transition: background-color 0.2s;
+    }
+    
+    .search-result:hover {
+        background-color: #f8f9fa !important;
+    }
+    
+    mark.bg-warning {
+        padding: 1px 3px;
+        border-radius: 3px;
+    }
+    
+    #searchResults {
+        border-top: none;
+        border-radius: 0 0 0.375rem 0.375rem;
+    }
+    
+    #searchResults:empty {
+        display: none !important;
+    }
+</style>
+}

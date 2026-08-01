@@ -1,0 +1,287 @@
+@using TicketManagement.UI.Controllers
+@model EditUserViewModel
+@{
+    ViewData["Title"] = "Kullanıcı Düzenle";
+}
+
+<div class="row">
+    <div class="col-lg-8 offset-lg-2">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-user-edit me-2"></i>Kullanıcı Düzenle
+                </h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="Edit" method="post">
+                    <input asp-for="Id" type="hidden" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row">
+                        <!-- Kullanıcı Adı -->
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="UserName" class="form-label">
+                                <i class="fas fa-user me-1"></i>Kullanıcı Adı <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="UserName" class="form-control" placeholder="Kullanıcı adını girin" />
+                            <span asp-validation-for="UserName" class="text-danger"></span>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Email" class="form-label">
+                                <i class="fas fa-envelope me-1"></i>Email <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="Email" class="form-control" type="email" placeholder="email@example.com" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Ad Soyad -->
+                        <div class="col-md-8 mb-3">
+                            <label asp-for="FullName" class="form-label">
+                                <i class="fas fa-id-card me-1"></i>Ad Soyad <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="FullName" class="form-control" placeholder="Ad ve soyadını girin" />
+                            <span asp-validation-for="FullName" class="text-danger"></span>
+                        </div>
+
+                        <!-- Telefon -->
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="PhoneNumber" class="form-label">
+                                <i class="fas fa-phone me-1"></i>Telefon
+                            </label>
+                            <input asp-for="PhoneNumber" class="form-control" type="tel" placeholder="0555 123 45 67" />
+                            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <!-- Rol ve Durum -->
+                    <div class="row">
+                        <div class="col-md-8 mb-3">
+                            <label asp-for="SelectedRole" class="form-label">
+                                <i class="fas fa-user-tag me-1"></i>Rol <span class="text-danger">*</span>
+                            </label>
+                            <select asp-for="SelectedRole" asp-items="Model.AvailableRoles" class="form-select">
+                                <option value="">-- Rol Seçin --</option>
+                            </select>
+                            <span asp-validation-for="SelectedRole" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-toggle-on me-1"></i>Hesap Durumu
+                            </label>
+                            <div class="form-check form-switch">
+                                <input asp-for="IsActive" class="form-check-input" type="checkbox" role="switch" />
+                                <label asp-for="IsActive" class="form-check-label">
+                                    <span id="statusLabel">@(Model.IsActive ? "Aktif" : "Pasif")</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Şifre Değiştirme (Opsiyonel) -->
+                    <div class="card border-info mb-4">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0 text-info">
+                                <i class="fas fa-lock me-2"></i>Şifre Değiştir (Opsiyonel)
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="NewPassword" class="form-label">
+                                        <i class="fas fa-key me-1"></i>Yeni Şifre
+                                    </label>
+                                    <input asp-for="NewPassword" class="form-control" type="password" placeholder="Yeni şifre girin (opsiyonel)" />
+                                    <span asp-validation-for="NewPassword" class="text-danger"></span>
+                                    <div class="form-text">
+                                        <i class="fas fa-info-circle me-1"></i>Boş bırakırsanız şifre değiştirilmeyecek
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6 mb-3">
+                                    <label asp-for="ConfirmNewPassword" class="form-label">
+                                        <i class="fas fa-key me-1"></i>Yeni Şifre Tekrarı
+                                    </label>
+                                    <input asp-for="ConfirmNewPassword" class="form-control" type="password" placeholder="Yeni şifreyi tekrar girin" />
+                                    <span asp-validation-for="ConfirmNewPassword" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- İşlem Butonları -->
+                    <div class="row">
+                        <div class="col-12">
+                            <hr>
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <a href="@Url.Action("Details", new { id = Model.Id })" class="btn btn-outline-info me-2">
+                                        <i class="fas fa-eye me-1"></i>Detaylar
+                                    </a>
+                                    <a href="@Url.Action("Index")" class="btn btn-secondary">
+                                        <i class="fas fa-arrow-left me-1"></i>Liste
+                                    </a>
+                                </div>
+                                <div>
+                                    <button type="reset" class="btn btn-outline-secondary me-2">
+                                        <i class="fas fa-undo me-1"></i>Sıfırla
+                                    </button>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-1"></i>Değişiklikleri Kaydet
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Bilgi Kartı -->
+        <div class="card border-left-warning shadow mt-4">
+            <div class="card-body">
+                <div class="d-flex">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-exclamation-triangle fa-2x text-warning"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-warning">Dikkat Edilmesi Gerekenler</h6>
+                        <ul class="small mb-0">
+                            <li><strong>Email ve kullanıcı adı değişikliği:</strong> Kullanıcının giriş bilgilerini etkileyebilir</li>
+                            <li><strong>Rol değişikliği:</strong> Kullanıcının sistem yetkilerini değiştirir</li>
+                            <li><strong>Hesap durumu:</strong> Pasif yapılan kullanıcılar sisteme giriş yapamaz</li>
+                            <li><strong>Şifre değişikliği:</strong> Kullanıcının mevcut oturumları sonlandırılır</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function() {
+    // Form validation and submission
+    $('form').on('submit', function() {
+        const $submitBtn = $('button[type="submit"]');
+        $submitBtn.prop('disabled', true);
+        $submitBtn.html('<span class="spinner-border spinner-border-sm me-2" role="status"></span>Kaydediliyor...');
+        
+        setTimeout(function() {
+            $submitBtn.prop('disabled', false);
+            $submitBtn.html('<i class="fas fa-save me-1"></i>Değişiklikleri Kaydet');
+        }, 5000);
+    });
+
+    // Status switch handling
+    $('#IsActive').on('change', function() {
+        const isActive = $(this).is(':checked');
+        $('#statusLabel').text(isActive ? 'Aktif' : 'Pasif');
+        
+        if (!isActive) {
+            if (!confirm('Kullanıcıyı pasif duruma almak istediğinizden emin misiniz? Kullanıcı sisteme giriş yapamayacaktır.')) {
+                $(this).prop('checked', true);
+                $('#statusLabel').text('Aktif');
+                return false;
+            }
+        }
+    });
+
+    // Password strength indicator
+    $('#NewPassword').on('keyup', function() {
+        const password = $(this).val();
+        if (password.length === 0) {
+            $(this).siblings('.form-text').html('<i class="fas fa-info-circle me-1"></i>Boş bırakırsanız şifre değiştirilmeyecek');
+            return;
+        }
+
+        let strength = 0;
+        let message = '';
+        let className = '';
+
+        if (password.length >= 6) strength++;
+        if (password.match(/[a-z]/)) strength++;
+        if (password.match(/[A-Z]/)) strength++;
+        if (password.match(/[0-9]/)) strength++;
+
+        switch (strength) {
+            case 0:
+            case 1:
+                message = 'Zayıf';
+                className = 'text-danger';
+                break;
+            case 2:
+                message = 'Orta';
+                className = 'text-warning';
+                break;
+            case 3:
+            case 4:
+                message = 'Güçlü';
+                className = 'text-success';
+                break;
+        }
+
+        const strengthHtml = `<small class="${className}">Şifre gücü: ${message}</small>`;
+        $(this).siblings('.form-text').html(strengthHtml);
+    });
+
+    // Phone number formatting
+    $('#PhoneNumber').on('input', function() {
+        let value = $(this).val().replace(/\D/g, '');
+        if (value.length > 0) {
+            value = value.replace(/^(\d{4})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
+        }
+        $(this).val(value);
+    });
+
+    // Confirmation for critical changes
+    $('#SelectedRole').on('change', function() {
+        const newRole = $(this).val();
+        if (newRole === 'Admin') {
+            if (!confirm('Bu kullanıcıya Admin yetkisi vermek istediğinizden emin misiniz? Admin kullanıcıları tüm sistem özelliklerine erişim sahibi olur.')) {
+                $(this).val($(this).data('original-value') || '');
+                return false;
+            }
+        }
+    });
+
+    // Store original values for confirmation
+    $('#SelectedRole').data('original-value', $('#SelectedRole').val());
+});
+</script>
+
+<style>
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+
+.form-control:focus {
+    border-color: #4e73df;
+    box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+}
+
+.form-switch .form-check-input {
+    width: 2.5em;
+    height: 1.25em;
+}
+
+.form-switch .form-check-input:checked {
+    background-color: #28a745;
+    border-color: #28a745;
+}
+
+.card {
+    border: none;
+}
+
+.card-header {
+    background: none;
+    border-bottom: 1px solid rgba(0,0,0,0.125);
+}
+</style>
+}

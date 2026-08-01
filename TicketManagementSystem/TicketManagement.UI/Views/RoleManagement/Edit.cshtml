@@ -1,0 +1,237 @@
+@using TicketManagement.UI.Controllers
+@model EditRoleViewModel
+@{
+    ViewData["Title"] = "Rol Düzenle";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Sayfa Başlığı -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0 text-gray-800">
+                        <i class="fas fa-user-tag me-2 text-primary"></i>
+                        Rol Düzenle: @Model.RoleName
+                    </h1>
+                    <p class="text-muted mb-0">Rol bilgilerini düzenleyin ve kullanıcı atamalarını yönetin</p>
+                </div>
+                <div>
+                    <a href="@Url.Action("Index")" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i> Geri Dön
+                    </a>
+                </div>
+            </div>
+
+            <!-- Rol Bilgileri Kartı -->
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-edit me-2"></i>Rol Bilgileri
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <form method="post" asp-action="Edit">
+                        <input type="hidden" asp-for="RoleId" />
+                        
+                        <div class="mb-3">
+                            <label asp-for="RoleName" class="form-label"></label>
+                            <input asp-for="RoleName" class="form-control" />
+                            <span asp-validation-for="RoleName" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i> Kaydet
+                            </button>
+                            <a href="@Url.Action("Index")" class="btn btn-secondary">
+                                <i class="fas fa-times me-1"></i> İptal
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Kullanıcı Atamaları -->
+            <div class="row">
+                <!-- Roldeki Kullanıcılar -->
+                <div class="col-md-6">
+                    <div class="card shadow">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-success">
+                                <i class="fas fa-users me-2"></i>Roldeki Kullanıcılar (@Model.UsersInRole.Count)
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @if (Model.UsersInRole.Any())
+                            {
+                                <div class="list-group">
+                                    @foreach (var user in Model.UsersInRole)
+                                    {
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <strong>@user.FullName</strong>
+                                                <br>
+                                                <small class="text-muted">@user.UserName</small>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-outline-danger remove-user-btn" 
+                                                    data-user-id="@user.UserId" 
+                                                    data-user-name="@user.FullName"
+                                                    data-role-id="@Model.RoleId">
+                                                <i class="fas fa-user-minus me-1"></i> Çıkar
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center text-muted py-4">
+                                    <i class="fas fa-users fa-2x mb-2"></i>
+                                    <p class="mb-0">Bu rolde henüz kullanıcı bulunmuyor</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Rolde Olmayan Kullanıcılar -->
+                <div class="col-md-6">
+                    <div class="card shadow">
+                        <div class="card-header py-3">
+                            <h6 class="m-0 font-weight-bold text-info">
+                                <i class="fas fa-user-plus me-2"></i>Eklenebilir Kullanıcılar (@Model.UsersNotInRole.Count)
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            @if (Model.UsersNotInRole.Any())
+                            {
+                                <div class="list-group" style="max-height: 400px; overflow-y: auto;">
+                                    @foreach (var user in Model.UsersNotInRole)
+                                    {
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <strong>@user.FullName</strong>
+                                                <br>
+                                                <small class="text-muted">@user.UserName</small>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-outline-success add-user-btn" 
+                                                    data-user-id="@user.UserId" 
+                                                    data-user-name="@user.FullName"
+                                                    data-role-id="@Model.RoleId">
+                                                <i class="fas fa-user-plus me-1"></i> Ekle
+                                            </button>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center text-muted py-4">
+                                    <i class="fas fa-check-circle fa-2x mb-2"></i>
+                                    <p class="mb-0">Tüm kullanıcılar bu rolde</p>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function() {
+    // Kullanıcı ekleme
+    $('.add-user-btn').on('click', function() {
+        const userId = $(this).data('user-id');
+        const userName = $(this).data('user-name');
+        const roleId = $(this).data('role-id');
+        const $button = $(this);
+        
+        $button.prop('disabled', true);
+        $button.html('<i class="fas fa-spinner fa-spin me-1"></i> Ekleniyor...');
+        
+        $.ajax({
+            url: '@Url.Action("AddUserToRole", "RoleManagement")',
+            type: 'POST',
+            data: {
+                userId: userId,
+                roleId: roleId,
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+            },
+            success: function(response) {
+                if (response.success) {
+                    showAlert('success', response.message);
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    showAlert('danger', response.message);
+                    $button.prop('disabled', false);
+                    $button.html('<i class="fas fa-user-plus me-1"></i> Ekle');
+                }
+            },
+            error: function() {
+                showAlert('danger', 'Bir hata oluştu. Lütfen tekrar deneyin.');
+                $button.prop('disabled', false);
+                $button.html('<i class="fas fa-user-plus me-1"></i> Ekle');
+            }
+        });
+    });
+    
+    // Kullanıcı çıkarma
+    $('.remove-user-btn').on('click', function() {
+        const userId = $(this).data('user-id');
+        const userName = $(this).data('user-name');
+        const roleId = $(this).data('role-id');
+        const $button = $(this);
+        
+        if (confirm(`${userName} kullanıcısını bu rolden çıkarmak istediğinizden emin misiniz?`)) {
+            $button.prop('disabled', true);
+            $button.html('<i class="fas fa-spinner fa-spin me-1"></i> Çıkarılıyor...');
+            
+            $.ajax({
+                url: '@Url.Action("RemoveUserFromRole", "RoleManagement")',
+                type: 'POST',
+                data: {
+                    userId: userId,
+                    roleId: roleId,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(response) {
+                    if (response.success) {
+                        showAlert('success', response.message);
+                        setTimeout(() => location.reload(), 1500);
+                    } else {
+                        showAlert('danger', response.message);
+                        $button.prop('disabled', false);
+                        $button.html('<i class="fas fa-user-minus me-1"></i> Çıkar');
+                    }
+                },
+                error: function() {
+                    showAlert('danger', 'Bir hata oluştu. Lütfen tekrar deneyin.');
+                    $button.prop('disabled', false);
+                    $button.html('<i class="fas fa-user-minus me-1"></i> Çıkar');
+                }
+            });
+        }
+    });
+});
+
+function showAlert(type, message) {
+    const alertHtml = `
+        <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
+             style="top: 80px; right: 20px; z-index: 9999; min-width: 300px;" role="alert">
+            <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    $('body').append(alertHtml);
+    
+    setTimeout(function() {
+        $('.alert').alert('close');
+    }, 5000);
+}
+</script>
+}

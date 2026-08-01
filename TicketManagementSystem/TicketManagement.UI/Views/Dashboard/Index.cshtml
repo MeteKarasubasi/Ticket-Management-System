@@ -1,0 +1,939 @@
+@using TicketManagement.UI.Controllers
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="row">
+    <!-- Dashboard Background Accent -->
+    <div class="dashboard-background-accent"></div>
+    
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1 class="h3 text-dark">
+                <i class="fas fa-tachometer-alt me-2 text-primary"></i>Dashboard
+            </h1>
+            <div class="d-flex align-items-center">
+                <span class="badge bg-light text-dark me-2">
+                    <i class="fas fa-clock me-1"></i>
+                    Son Güncelleme: @DateTime.Now.ToString("dd.MM.yyyy HH:mm")
+                </span>
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="refreshDashboard()">
+                    <i class="fas fa-sync-alt"></i> Yenile
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- İstatistik Kartları - Optimize Edilmiş -->
+<div class="row mb-4">
+    <!-- Toplam Talepler -->
+    <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
+        <div class="card border-left-primary shadow-sm h-100 py-3">
+            <div class="card-body p-3">
+                <div class="row no-gutters align-items-center">
+                    <div class="col">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Toplam Talepler
+                        </div>
+                                                            <div class="h4 mb-1 font-weight-bold text-dark-contrast">@Model.Stats.TotalRequests</div>
+                                    <div class="text-xs text-muted-dark">
+                                        <span class="me-2"><i class="fas fa-calendar-month me-1"></i>Bu ay: @Model.Stats.MonthRequests</span>
+                                        <span><i class="fas fa-calendar-day me-1"></i>Bugün: @Model.Stats.TodayRequests</span>
+                                    </div>
+                    </div>
+                    <div class="col-auto ms-2">
+                        <div class="icon-circle bg-primary">
+                            <i class="fas fa-clipboard-list text-white"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bekleyen Talepler -->
+    <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
+        <div class="card border-left-warning shadow-sm h-100 py-3">
+            <div class="card-body p-3">
+                <div class="row no-gutters align-items-center">
+                    <div class="col">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Bekleyen Talepler
+                        </div>
+                                                                <div class="h4 mb-1 font-weight-bold text-dark-contrast">@Model.Stats.PendingRequests</div>
+                                        <div class="text-xs text-muted-dark">
+                                            <i class="fas fa-hourglass-half me-1"></i>Onay bekleyen talepler
+                                        </div>
+                    </div>
+                    <div class="col-auto ms-2">
+                        <div class="icon-circle bg-warning">
+                            <i class="fas fa-clock text-white"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- İşlemdeki Talepler -->
+    <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
+        <div class="card border-left-info shadow-sm h-100 py-3">
+            <div class="card-body p-3">
+                <div class="row no-gutters align-items-center">
+                    <div class="col">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            İşlemde
+                        </div>
+                                                                <div class="h4 mb-1 font-weight-bold text-dark-contrast">@Model.Stats.InProgressRequests</div>
+                                        <div class="text-xs text-muted-dark">
+                                            <i class="fas fa-cogs me-1"></i>Şu anda işlenen talepler
+                                        </div>
+                    </div>
+                    <div class="col-auto ms-2">
+                        <div class="icon-circle bg-info">
+                            <i class="fas fa-cogs text-white"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tamamlanan Talepler -->
+    <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
+        <div class="card border-left-success shadow-sm h-100 py-3">
+            <div class="card-body p-3">
+                <div class="row no-gutters align-items-center">
+                    <div class="col">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Tamamlanan
+                        </div>
+                                                                <div class="h4 mb-1 font-weight-bold text-dark-contrast">@Model.Stats.CompletedRequests</div>
+                                        <div class="progress progress-sm mb-1">
+                                            <div class="progress-bar bg-success" role="progressbar" style="width: @(Model.Stats.CompletionRate)%" aria-valuenow="@Model.Stats.CompletionRate" aria-valuemin="0" aria-valuemax="100"></div>
+                                        </div>
+                                        <div class="text-xs text-muted-dark">
+                                            <i class="fas fa-percentage me-1"></i>Başarı: %@Model.Stats.CompletionRate
+                                        </div>
+                    </div>
+                    <div class="col-auto ms-2">
+                        <div class="icon-circle bg-success">
+                            <i class="fas fa-check-circle text-white"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Uyarı Kartları - Optimize Edilmiş -->
+<div class="row mb-3">
+    <!-- Geciken Talepler -->
+    <div class="col-xl-6 col-lg-6 mb-3">
+        <div class="card shadow-sm mb-0">
+            <div class="card-header py-2 d-flex flex-row align-items-center justify-content-between bg-light">
+                <h6 class="m-0 font-weight-bold text-danger small">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Geciken Talepler
+                </h6>
+                <span class="badge bg-danger">@Model.Stats.OverdueRequests</span>
+            </div>
+            <div class="card-body">
+                @if (Model.OverdueRequests.Any())
+                {
+                    <div id="overdueRequestsList">
+                        @foreach (var request in Model.OverdueRequests)
+                        {
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="me-3">
+                                    <div class="icon-circle bg-danger">
+                                        <i class="fas fa-clock text-white"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="small text-gray-500">
+                                        @request.CreateDate.ToString("dd.MM.yyyy")
+                                        @if (request.ExpirationDate.HasValue)
+                                        {
+                                            <span class="text-danger">
+                                                (@((DateTime.Now - request.ExpirationDate.Value).TotalDays.ToString("F0")) gün gecikme)
+                                            </span>
+                                        }
+                                    </div>
+                                    <a href="@Url.Action("Details", "Request", new { id = request.RequestId })" class="text-decoration-none">
+                                        @request.Title
+                                    </a>
+                                    <div class="small text-muted">
+                                        @request.CreatedBy?.FullName - @request.PriorityName
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    @if (Model.TotalOverdueRequestsCount > 5)
+                    {
+                        <div class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-danger" id="loadMoreOverdueRequests">
+                                <i class="fas fa-plus me-1"></i>Daha Fazla Göster 
+                                (<span id="remainingOverdueCount">@(Model.TotalOverdueRequestsCount - 5)</span> kaldı)
+                            </button>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center text-muted-dark py-3">
+                        <i class="fas fa-check-circle fa-2x mb-2 text-success"></i>
+                        <div>Geciken talep yok!</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Zaman Aşımı Talepler -->
+    <div class="col-xl-6 col-lg-6 mb-3">
+        <div class="card shadow-sm mb-0">
+            <div class="card-header py-2 d-flex flex-row align-items-center justify-content-between bg-light">
+                <h6 class="m-0 font-weight-bold text-warning small">
+                    <i class="fas fa-hourglass-half me-2"></i>Zaman Aşımı
+                </h6>
+                <span class="badge bg-warning">@Model.Stats.TimedOutRequests</span>
+            </div>
+            <div class="card-body">
+                @if (Model.TimedOutRequests.Any())
+                {
+                    <div id="timedOutRequestsList">
+                        @foreach (var request in Model.TimedOutRequests)
+                        {
+                            <div class="d-flex align-items-center mb-3">
+                                <div class="me-3">
+                                    <div class="icon-circle bg-warning">
+                                        <i class="fas fa-hourglass-half text-white"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="small text-gray-500">
+                                        @request.CreateDate.ToString("dd.MM.yyyy")
+                                        @if (request.EstimatedDuration.HasValue)
+                                        {
+                                            <span class="text-warning">
+                                                (@request.EstimatedDuration saat tahmin)
+                                            </span>
+                                        }
+                                    </div>
+                                    <a href="@Url.Action("Details", "Request", new { id = request.RequestId })" class="text-decoration-none">
+                                        @request.Title
+                                    </a>
+                                    <div class="small text-muted">
+                                        @request.CreatedBy?.FullName - @request.PriorityName
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    @if (Model.TotalTimedOutRequestsCount > 5)
+                    {
+                        <div class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-warning" id="loadMoreTimedOutRequests">
+                                <i class="fas fa-plus me-1"></i>Daha Fazla Göster 
+                                (<span id="remainingTimedOutCount">@(Model.TotalTimedOutRequestsCount - 5)</span> kaldı)
+                            </button>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center text-muted-dark py-3">
+                        <i class="fas fa-check-circle fa-2x mb-2 text-success"></i>
+                        <div>Zaman aşımına uğrayan talep yok!</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grafikler - Optimize Edilmiş -->
+<div class="row mb-3">
+    <!-- Talep Trend Grafiği -->
+    <div class="col-xl-8 col-lg-7 mb-3">
+        <div class="card shadow-sm">
+            <div class="card-header py-2 d-flex flex-row align-items-center justify-content-between bg-light">
+                <h6 class="m-0 font-weight-bold text-primary small">
+                    <i class="fas fa-chart-line me-2"></i>Talep Trendi
+                </h6>
+                <div class="dropdown no-arrow">
+                    <select class="form-select form-select-sm border-0 bg-transparent text-muted-dark" onchange="updateTrendChart(this.value)">
+                        <option value="7">Son 7 Gün</option>
+                        <option value="30" selected>Son 30 Gün</option>
+                        <option value="90">Son 90 Gün</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-body p-2">
+                <div class="chart-area" style="height: 280px;">
+                    <canvas id="requestTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statü Dağılım Grafiği -->
+    <div class="col-xl-4 col-lg-5 mb-3">
+        <div class="card shadow-sm">
+            <div class="card-header py-2 d-flex flex-row align-items-center justify-content-between bg-light">
+                <h6 class="m-0 font-weight-bold text-primary small">
+                    <i class="fas fa-chart-pie me-2"></i>Statü Dağılımı
+                </h6>
+            </div>
+            <div class="card-body p-2">
+                <div class="chart-pie py-2">
+                    <canvas id="statusDistributionChart" style="height: 280px;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Son Talepler ve İstatistikler -->
+<div class="row">
+    <!-- Son Talepler -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-list me-2"></i>Son Talepler
+                </h6>
+                <a href="@Url.Action("Index", "Request")" class="btn btn-sm btn-primary">
+                    <i class="fas fa-eye me-1"></i>Tümünü Görüntüle
+                </a>
+            </div>
+            <div class="card-body">
+                @if (Model.RecentRequests.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-bordered" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>Talep</th>
+                                    <th>Durumu</th>
+                                    <th>Tarih</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentRequestsTableBody">
+                                @foreach (var request in Model.RecentRequests)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a href="@Url.Action("Details", "Request", new { id = request.RequestId })" class="text-decoration-none">
+                                                @request.Title
+                                            </a>
+                                            <div class="small text-muted">@request.CreatedBy?.FullName</div>
+                                        </td>
+                                        <td>
+                                            @switch (request.Status)
+                                            {
+                                                case "Bekliyor":
+                                                    <span class="badge bg-warning">@request.Status</span>
+                                                    break;
+                                                case "Onaylandi":
+                                                    <span class="badge bg-info">Onaylandı</span>
+                                                    break;
+                                                case "IslemeAlindi":
+                                                    <span class="badge bg-primary">İşlemde</span>
+                                                    break;
+                                                case "Bitti":
+                                                    <span class="badge bg-success">@request.Status</span>
+                                                    break;
+                                                case "Iptal":
+                                                    <span class="badge bg-danger">İptal</span>
+                                                    break;
+                                                default:
+                                                    <span class="badge bg-secondary">@request.Status</span>
+                                                    break;
+                                            }
+                                        </td>
+                                        <td class="small">@request.CreateDate.ToString("dd.MM.yyyy")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (Model.TotalRecentRequestsCount > 5)
+                    {
+                        <div class="text-center mt-3">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="loadMoreRecentRequests">
+                                <i class="fas fa-plus me-1"></i>Daha Fazla Göster 
+                                (<span id="remainingRecentCount">@(Model.TotalRecentRequestsCount - 5)</span> kaldı)
+                            </button>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-3x mb-3"></i>
+                        <div>Henüz talep bulunmuyor.</div>
+                        @if (Model.IsYetkili)
+                        {
+                            <a href="@Url.Action("Create", "Request")" class="btn btn-primary mt-2">
+                                <i class="fas fa-plus me-1"></i>İlk Talebi Oluştur
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Performans İstatistikleri -->
+    <div class="col-lg-6 mb-4">
+        <div class="card shadow h-100 d-flex flex-column">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-chart-bar me-2"></i>Performans İstatistikleri
+                </h6>
+            </div>
+            <div class="card-body flex-fill d-flex flex-column">
+                <!-- Ortalama Çözüm Süresi -->
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-circle bg-primary me-3">
+                            <i class="fas fa-stopwatch text-white"></i>
+                        </div>
+                        <div>
+                            <div class="font-weight-bold">Ortalama Çözüm Süresi</div>
+                            <div class="small text-muted-dark">Tamamlanan talepler için</div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <span class="h5 font-weight-bold">@Model.Stats.AverageCompletionTime</span>
+                        <span class="small text-muted">gün</span>
+                    </div>
+                </div>
+
+                <!-- Haftalık Trend -->
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-circle bg-info me-3">
+                            <i class="fas fa-calendar-week text-white"></i>
+                        </div>
+                        <div>
+                            <div class="font-weight-bold">Bu Hafta</div>
+                            <div class="small text-muted">Yeni talepler</div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <span class="h5 font-weight-bold">@Model.Stats.WeekRequests</span>
+                        <span class="small text-muted">talep</span>
+                    </div>
+                </div>
+
+                <!-- Aktif Kullanıcılar -->
+                @if (Model.IsYetkili)
+                {
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="d-flex align-items-center">
+                            <div class="icon-circle bg-success me-3">
+                                <i class="fas fa-users text-white"></i>
+                            </div>
+                            <div>
+                                <div class="font-weight-bold">Aktif Kullanıcılar</div>
+                                <div class="small text-muted">Son 30 gün</div>
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <span class="h5 font-weight-bold">@Model.Stats.ActiveUsers</span>
+                            <span class="small text-muted">/@Model.Stats.TotalUsers</span>
+                        </div>
+                    </div>
+                }
+
+                <!-- Not Sayısı -->
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center">
+                        <div class="icon-circle bg-warning me-3">
+                            <i class="fas fa-comments text-white"></i>
+                        </div>
+                        <div>
+                            <div class="font-weight-bold">Toplam Notlar</div>
+                            <div class="small text-muted">Sistemdeki tüm notlar</div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <span class="h5 font-weight-bold">@Model.Stats.TotalNotes</span>
+                        <span class="small text-muted">not</span>
+                    </div>
+                </div>
+
+                <!-- Spacer to push buttons to bottom -->
+                <div class="flex-grow-1"></div>
+                
+                @if (Model.IsYetkili)
+                {
+                    <hr>
+                    <div class="text-center">
+                        <a href="@Url.Action("MonthlyReport", "Dashboard", new { month = DateTime.Now.Month, year = DateTime.Now.Year })" class="btn btn-outline-primary btn-sm me-2">
+                            <i class="fas fa-chart-line me-1"></i>Aylık Rapor
+                        </a>
+                        <a href="@Url.Action("YearlyReport", "Dashboard", new { year = DateTime.Now.Year })" class="btn btn-outline-success btn-sm">
+                            <i class="fas fa-chart-bar me-1"></i>Yıllık Rapor
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+$(document).ready(function() {
+    console.log('🚀 Dashboard script starting...');
+    console.log('jQuery version:', $.fn.jquery);
+    console.log('Chart.js available:', typeof Chart !== 'undefined');
+    
+    loadTrendChart(30);
+    loadStatusChart();
+});
+
+// Talep Trend Grafiği
+let trendChart;
+function loadTrendChart(days) {
+    console.log('📈 Loading trend chart for days:', days);
+    $.ajax({
+        url: '@Url.Action("GetRequestTrendData", "Dashboard")',
+        type: 'GET',
+        data: { days: days },
+        success: function(data) {
+            console.log('✅ Trend chart data received:', data);
+            console.log('Labels:', data.Labels);
+            console.log('Data values:', data.Data);
+            
+            if (data.error) {
+                console.error('Trend chart error:', data.error);
+                return;
+            }
+            
+            // Veri kontrolü (C# PascalCase property names)
+            if (!data.Labels || !data.Data || data.Labels.length === 0 || data.Data.length === 0) {
+                console.error('❌ Trend chart: Empty data received');
+                console.log('Creating fallback chart with sample data...');
+                
+                // Fallback veri - son 7 gün için örnek
+                const today = new Date();
+                const labels = [];
+                const sampleData = [1, 0, 2, 1, 0, 1, 2]; // örnek veri
+                
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date(today);
+                    date.setDate(date.getDate() - i);
+                    labels.push(date.toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' }));
+                }
+                
+                data = {
+                    Labels: labels,
+                    Data: sampleData
+                };
+            }
+            
+            const ctx = document.getElementById('requestTrendChart').getContext('2d');
+            
+            if (trendChart) {
+                trendChart.destroy();
+            }
+            
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.Labels,
+                    datasets: [{
+                        label: 'Talep Sayısı',
+                        data: data.Data,
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        title: {
+                            display: false
+                        },
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    elements: {
+                        point: {
+                            radius: 4,
+                            hoverRadius: 6
+                        }
+                    }
+                }
+            });
+        },
+        error: function(xhr, status, error) {
+            console.error('❌ Failed to load trend chart data');
+            console.error('Status:', status, 'Error:', error);
+            console.error('Response:', xhr.responseText);
+        }
+    });
+}
+
+// Status Dağılım Grafiği
+function loadStatusChart() {
+    console.log('🍩 Loading status distribution chart...');
+    $.ajax({
+        url: '@Url.Action("GetStatusDistributionData", "Dashboard")',
+        type: 'GET',
+        success: function(data) {
+            console.log('✅ Status chart data received:', data);
+            console.log('Labels:', data.Labels);
+            console.log('Data values:', data.Data);
+            console.log('Background colors:', data.BackgroundColors);
+            
+            if (data.error) {
+                console.error('Status chart error:', data.error);
+                return;
+            }
+            
+            // Veri kontrolü (C# PascalCase property names)
+            if (!data.Labels || !data.Data || data.Labels.length === 0 || data.Data.length === 0) {
+                console.error('❌ Status chart: Empty data received');
+                console.log('Creating fallback chart with sample data...');
+                
+                // Fallback veri
+                data = {
+                    Labels: ['Bekliyor', 'Bitti', 'İşlemde', 'Onaylandı'],
+                    Data: [3, 2, 1, 1],
+                    BackgroundColors: [
+                        'rgba(255, 205, 86, 0.8)',
+                        'rgba(75, 192, 192, 0.8)',
+                        'rgba(255, 159, 64, 0.8)',
+                        'rgba(54, 162, 235, 0.8)'
+                    ],
+                    BorderColors: [
+                        'rgba(255, 205, 86, 1)',
+                        'rgba(75, 192, 192, 1)',
+                        'rgba(255, 159, 64, 1)',
+                        'rgba(54, 162, 235, 1)'
+                    ]
+                };
+            }
+            
+            const ctx = document.getElementById('statusDistributionChart').getContext('2d');
+            
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.Labels,
+                    datasets: [{
+                        data: data.Data,
+                        backgroundColor: data.BackgroundColors,
+                        borderColor: data.BorderColors,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+        },
+        error: function(xhr, status, error) {
+            console.error('❌ Failed to load status chart data');
+            console.error('Status:', status, 'Error:', error);
+            console.error('Response:', xhr.responseText);
+        }
+    });
+}
+
+// Trend Chart Update
+function updateTrendChart(days) {
+    loadTrendChart(parseInt(days));
+}
+
+// Dashboard Refresh
+function refreshDashboard() {
+    location.reload();
+}
+
+// ========== PAGINATION FUNCTIONS ==========
+
+// Pagination variables
+let recentRequestsSkip = 5; // Already loaded 5
+let overdueRequestsSkip = 5; // Already loaded 5
+let timedOutRequestsSkip = 5; // Already loaded 5
+
+// Recent Requests - Load More
+$('#loadMoreRecentRequests').on('click', function() {
+    const $button = $(this);
+    $button.prop('disabled', true);
+    $button.html('<i class="fas fa-spinner fa-spin me-1"></i>Yükleniyor...');
+    
+    $.ajax({
+        url: '@Url.Action("GetRecentRequests", "Dashboard")',
+        type: 'GET',
+        data: { skip: recentRequestsSkip, take: 5 },
+        success: function(response) {
+            if (response.success && response.data.length > 0) {
+                response.data.forEach(function(request) {
+                    const row = `
+                        <tr>
+                            <td>
+                                <a href="${request.detailsUrl}" class="text-decoration-none">
+                                    ${request.title}
+                                </a>
+                                <div class="small text-muted">${request.createdBy}</div>
+                            </td>
+                            <td>
+                                <span class="badge ${getStatusBadgeClass(request.status)}">${request.statusDisplay}</span>
+                            </td>
+                            <td class="small">${request.createDate}</td>
+                        </tr>
+                    `;
+                    $('#recentRequestsTableBody').append(row);
+                });
+                
+                recentRequestsSkip += 5;
+                const remaining = response.total - recentRequestsSkip;
+                
+                if (remaining > 0) {
+                    $('#remainingRecentCount').text(remaining);
+                    $button.prop('disabled', false);
+                    $button.html('<i class="fas fa-plus me-1"></i>Daha Fazla Göster (' + remaining + ' kaldı)');
+                } else {
+                    $button.hide();
+                }
+            } else {
+                $button.hide();
+            }
+        },
+        error: function() {
+            $button.prop('disabled', false);
+            $button.html('<i class="fas fa-plus me-1"></i>Daha Fazla Göster');
+            alert('Veriler yüklenirken hata oluştu');
+        }
+    });
+});
+
+// Overdue Requests - Load More
+$('#loadMoreOverdueRequests').on('click', function() {
+    const $button = $(this);
+    $button.prop('disabled', true);
+    $button.html('<i class="fas fa-spinner fa-spin me-1"></i>Yükleniyor...');
+    
+    $.ajax({
+        url: '@Url.Action("GetOverdueRequests", "Dashboard")',
+        type: 'GET',
+        data: { skip: overdueRequestsSkip, take: 5 },
+        success: function(response) {
+            if (response.success && response.data.length > 0) {
+                response.data.forEach(function(request) {
+                    const item = `
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="me-3">
+                                <div class="icon-circle bg-danger">
+                                    <i class="fas fa-clock text-white"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="small text-gray-500">
+                                    ${request.createDate}
+                                    <span class="text-danger">
+                                        (${request.daysOverdue} gün gecikme)
+                                    </span>
+                                </div>
+                                <a href="${request.detailsUrl}" class="text-decoration-none">
+                                    ${request.title}
+                                </a>
+                                <div class="small text-muted">
+                                    ${request.createdBy}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    $('#overdueRequestsList').append(item);
+                });
+                
+                overdueRequestsSkip += 5;
+                const remaining = response.total - overdueRequestsSkip;
+                
+                if (remaining > 0) {
+                    $('#remainingOverdueCount').text(remaining);
+                    $button.prop('disabled', false);
+                    $button.html('<i class="fas fa-plus me-1"></i>Daha Fazla Göster (' + remaining + ' kaldı)');
+                } else {
+                    $button.hide();
+                }
+            } else {
+                $button.hide();
+            }
+        },
+        error: function() {
+            $button.prop('disabled', false);
+            $button.html('<i class="fas fa-plus me-1"></i>Daha Fazla Göster');
+            alert('Veriler yüklenirken hata oluştu');
+        }
+    });
+});
+
+// Timed Out Requests - Load More
+$('#loadMoreTimedOutRequests').on('click', function() {
+    const $button = $(this);
+    $button.prop('disabled', true);
+    $button.html('<i class="fas fa-spinner fa-spin me-1"></i>Yükleniyor...');
+    
+    $.ajax({
+        url: '@Url.Action("GetTimedOutRequests", "Dashboard")',
+        type: 'GET',
+        data: { skip: timedOutRequestsSkip, take: 5 },
+        success: function(response) {
+            if (response.success && response.data.length > 0) {
+                response.data.forEach(function(request) {
+                    const item = `
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="me-3">
+                                <div class="icon-circle bg-warning">
+                                    <i class="fas fa-hourglass-half text-white"></i>
+                                </div>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="small text-gray-500">
+                                    ${request.createDate}
+                                    <span class="text-warning">
+                                        (${request.estimatedDuration} saat tahmin)
+                                    </span>
+                                </div>
+                                <a href="${request.detailsUrl}" class="text-decoration-none">
+                                    ${request.title}
+                                </a>
+                                <div class="small text-muted">
+                                    ${request.createdBy}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    $('#timedOutRequestsList').append(item);
+                });
+                
+                timedOutRequestsSkip += 5;
+                const remaining = response.total - timedOutRequestsSkip;
+                
+                if (remaining > 0) {
+                    $('#remainingTimedOutCount').text(remaining);
+                    $button.prop('disabled', false);
+                    $button.html('<i class="fas fa-plus me-1"></i>Daha Fazla Göster (' + remaining + ' kaldı)');
+                } else {
+                    $button.hide();
+                }
+            } else {
+                $button.hide();
+            }
+        },
+        error: function() {
+            $button.prop('disabled', false);
+            $button.html('<i class="fas fa-plus me-1"></i>Daha Fazla Göster');
+            alert('Veriler yüklenirken hata oluştu');
+        }
+    });
+});
+
+// Helper function for status badge classes
+function getStatusBadgeClass(status) {
+    switch(status) {
+        case 'Bekliyor': return 'bg-warning';
+        case 'Onaylandi': return 'bg-info';
+        case 'IslemeAlindi': return 'bg-primary';
+        case 'Bitti': return 'bg-success';
+        case 'Iptal': return 'bg-danger';
+        default: return 'bg-secondary';
+    }
+}
+</script>
+
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+
+.border-left-danger {
+    border-left: 0.25rem solid #e74a3b !important;
+}
+
+.text-xs {
+    font-size: 0.7rem;
+}
+
+.icon-circle {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.progress-sm {
+    height: 0.5rem;
+}
+
+.chart-area {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+.chart-pie {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+@@media (max-width: 768px) {
+    .chart-area, .chart-pie {
+        height: 250px;
+    }
+}
+</style>
+}

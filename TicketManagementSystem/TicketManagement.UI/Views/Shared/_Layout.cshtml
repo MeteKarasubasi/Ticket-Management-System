@@ -1,0 +1,1112 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] ?? "Talep Yönetim Sistemi"</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- DataTables CSS -->
+    <link href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/z-index-fix.css" asp-append-version="true" />
+    
+    <style>
+        /* ========================================
+           🧭 MODERN NAVBAR STYLES
+           ========================================= */
+        .navbar {
+            background: rgba(255, 255, 255, 0.95) !important;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid hsla(var(--hsl-timberwolf), 0.3);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: var(--z-fixed);
+            position: sticky;
+            top: 0;
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--primary-color) !important;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .navbar-brand:hover {
+            transform: scale(1.05);
+            color: var(--color-russian-violet) !important;
+        }
+        
+        .navbar-brand i {
+            font-size: 1.75rem;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-link {
+            font-weight: 500;
+            color: var(--dark-color) !important;
+            padding: 0.75rem 1rem !important;
+            border-radius: var(--border-radius-md);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            margin: 0 0.25rem;
+        }
+        
+        .nav-link:hover {
+            color: var(--primary-color) !important;
+            background: hsla(var(--hsl-honeydew), 0.7);
+            transform: translateY(-1px);
+        }
+        
+        .nav-link i {
+            margin-right: 0.5rem;
+            font-size: 1.1em;
+        }
+        
+        /* Dropdown Styles */
+        .dropdown-menu {
+            border: none;
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-xl);
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 0.5rem;
+            z-index: var(--z-dropdown);
+            margin-top: 0.5rem;
+            border: 1px solid hsla(var(--hsl-timberwolf), 0.2);
+        }
+        
+        .dropdown-item {
+            border-radius: var(--border-radius-sm);
+            padding: 0.75rem 1rem;
+            font-weight: 500;
+            color: var(--dark-color);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-bottom: 0.125rem;
+        }
+        
+        .dropdown-item:hover {
+            background: var(--gradient-light);
+            color: var(--primary-color);
+            transform: translateX(4px);
+        }
+        
+        .dropdown-item i {
+            width: 20px;
+            color: var(--primary-color);
+        }
+        
+        .dropdown-toggle::after {
+            margin-left: 0.5rem;
+            border-top: 0.35em solid;
+            border-right: 0.35em solid transparent;
+            border-left: 0.35em solid transparent;
+            transition: transform 0.3s ease;
+        }
+        
+        .dropdown-toggle[aria-expanded="true"]::after {
+            transform: rotate(180deg);
+        }
+        
+        .dropdown-divider {
+            margin: 0.5rem 0;
+            border-color: hsla(var(--hsl-timberwolf), 0.3);
+        }
+        
+        .dropdown-header {
+            font-weight: 600;
+            color: var(--primary-color);
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+        }
+        
+        /* User Avatar */
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: var(--gradient-primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1rem;
+            border: 2px solid var(--background-color);
+            box-shadow: var(--shadow-md);
+            transition: all 0.3s ease;
+        }
+        
+        .user-avatar:hover {
+            transform: scale(1.1);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .badge-role {
+            font-size: 0.7rem;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+        
+        /* Mobile Navbar */
+        .navbar-toggler {
+            border: none;
+            padding: 0.5rem;
+            border-radius: var(--border-radius-md);
+            background: var(--gradient-light);
+        }
+        
+        .navbar-toggler:focus {
+            box-shadow: 0 0 0 0.25rem hsla(var(--hsl-indigo), 0.25);
+        }
+        
+        /* Main Content Area */
+        .main-content {
+            min-height: calc(100vh - 200px);
+        }
+        
+        /* Notification Styles */
+        .notification-dropdown {
+            min-width: 350px;
+            max-width: 400px;
+        }
+        
+        .notification-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #e9ecef;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        
+        .notification-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .notification-item.unread {
+            background-color: #e3f2fd;
+            border-left: 4px solid #007bff;
+        }
+        
+        .notification-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        .notification-content {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .notification-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 4px;
+        }
+        
+        .notification-message {
+            font-size: 0.8rem;
+            color: #6c757d;
+            line-height: 1.3;
+            margin-bottom: 4px;
+        }
+        
+        .notification-time {
+            font-size: 0.75rem;
+            color: #868e96;
+        }
+        
+        .notification-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .notification-actions .btn {
+            font-size: 0.7rem;
+            padding: 2px 8px;
+        }
+        
+        #notificationBadge {
+            font-size: 0.6rem;
+            min-width: 18px;
+            height: 18px;
+        }
+        
+        /* Toast Container */
+        .toast-container {
+            z-index: 1080;
+        }
+        
+        .toast {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .toast-body {
+            font-size: 0.9rem;
+        }
+    </style>
+    
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <!-- Arka Plan Particle Efektleri -->
+    <div class="background-particles">
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+    </div>
+    
+    <!-- Wave Background Effect -->
+    <div class="wave-background"></div>
+    
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom">
+            <div class="container-fluid">
+                <a class="navbar-brand d-flex align-items-center" asp-controller="Dashboard" asp-action="Index">
+                    <i class="fas fa-tasks text-primary me-2"></i>
+                    <span class="text-primary">Talep Yönetim Sistemi</span>
+                </a>
+                
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" 
+                        aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                
+                <div class="collapse navbar-collapse" id="navbarNav">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <!-- Authenticated Menu -->
+                        <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                                <a class="nav-link" asp-controller="Dashboard" asp-action="Index">
+                                    <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                                </a>
+                            </li>
+                            
+                            @if (User.IsInRole("Admin") || User.IsInRole("Yetkili"))
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                        <i class="fas fa-clipboard-list me-1"></i>Talepler
+                                    </a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" asp-controller="Request" asp-action="Create"><i class="fas fa-plus me-2"></i>Yeni Talep</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Request" asp-action="Index"><i class="fas fa-list me-2"></i>Tüm Talepler</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Request" asp-action="Index" asp-route-status="Bekliyor"><i class="fas fa-clock me-2"></i>Bekleyenler</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Request" asp-action="Index" asp-route-status="IslemeAlindi"><i class="fas fa-cogs me-2"></i>İşlemdekiler</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Request" asp-action="Index" asp-route-status="Bitti"><i class="fas fa-check me-2"></i>Tamamlananlar</a></li>
+                                    </ul>
+                                </li>
+                                
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <li class="nav-item dropdown">
+                                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                            <i class="fas fa-users me-1"></i>Yönetim
+                                        </a>
+                                        <ul class="dropdown-menu">
+                                            <li><a class="dropdown-item" asp-controller="UserManagement" asp-action="Create"><i class="fas fa-user-plus me-2"></i>Kullanıcı Ekle</a></li>
+                                            <li><a class="dropdown-item" asp-controller="UserManagement" asp-action="Index"><i class="fas fa-users-cog me-2"></i>Kullanıcı Yönetimi</a></li>
+                                            <li><a class="dropdown-item" asp-controller="RoleManagement" asp-action="Index"><i class="fas fa-shield-alt me-2"></i>Rol Yönetimi</a></li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li class="nav-item dropdown dropend">
+                                                <a class="dropdown-item dropdown-toggle" href="#" data-bs-toggle="dropdown">
+                                                    <i class="fas fa-chart-bar me-2"></i>Raporlar
+                                                </a>
+                                                <ul class="dropdown-menu">
+                                                    <li><a class="dropdown-item" asp-controller="Reports" asp-action="Index"><i class="fas fa-chart-line me-2"></i>Genel Raporlar</a></li>
+                                                    <li><a class="dropdown-item" asp-controller="Reports" asp-action="Monthly"><i class="fas fa-calendar-alt me-2"></i>Aylık Rapor</a></li>
+                                                    <li><a class="dropdown-item" asp-controller="Reports" asp-action="Yearly"><i class="fas fa-calendar me-2"></i>Yıllık Rapor</a></li>
+                                                    <li><hr class="dropdown-divider"></li>
+                                                    <li><a class="dropdown-item" asp-controller="Reports" asp-action="ExportToExcel"><i class="fas fa-file-excel me-2"></i>Excel İndir</a></li>
+                                                </ul>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                }
+                            }
+                        </ul>
+                        
+                        <!-- Notifications Menu -->
+                        <ul class="navbar-nav me-2">
+                            <li class="nav-item dropdown">
+                                <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown" id="notificationDropdown">
+                                    <i class="fas fa-bell"></i>
+                                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="notificationBadge">
+                                        0
+                                    </span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end notification-dropdown" aria-labelledby="notificationDropdown">
+                                    <li class="dropdown-header d-flex justify-content-between align-items-center">
+                                        <span>Bildirimler</span>
+                                        <button type="button" class="btn btn-sm btn-outline-primary" id="markAllReadBtn" style="font-size: 0.7rem;">
+                                            <i class="fas fa-check-double me-1"></i>Tümünü Okundu İşaretle
+                                        </button>
+                                    </li>
+                                    <li><hr class="dropdown-divider m-0"></li>
+                                    <div id="notificationList" style="max-height: 400px; overflow-y: auto;">
+                                        <li class="text-center text-muted py-3">
+                                            <i class="fas fa-bell-slash fa-2x mb-2"></i>
+                                            <div>Henüz bildirim yok</div>
+                                        </li>
+                                    </div>
+                                    <li><hr class="dropdown-divider m-0"></li>
+                                    <li class="text-center py-2">
+                                        <a href="@Url.Action("Index", "Notification")" class="dropdown-item small text-center">
+                                            <i class="fas fa-eye me-1"></i>Tüm Bildirimleri Görüntüle
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
+                        
+                        <!-- User Menu -->
+                        <ul class="navbar-nav">
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                                    <div class="user-avatar me-2">
+                                        @(User.Identity?.Name?.Substring(0, 1).ToUpper())
+                                    </div>
+                                    <span class="d-none d-md-inline">@User.Identity?.Name</span>
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <div class="dropdown-header">
+                                            <strong>@User.Identity?.Name</strong>
+                                            @if (User.IsInRole("Admin"))
+                                            {
+                                                <span class="badge badge-role bg-danger ms-2">Admin</span>
+                                            }
+                                            else if (User.IsInRole("Yetkili"))
+                                            {
+                                                <span class="badge badge-role bg-warning">Yetkili</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-role bg-secondary">Kullanıcı</span>
+                                            }
+                                        </div>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                        <i class="fas fa-user me-2"></i>Profilim
+                                    </a></li>
+                                    <li><a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
+                                        <i class="fas fa-key me-2"></i>Şifre Değiştir
+                                    </a></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <form method="post" asp-controller="Account" asp-action="Logout">
+                                            <button type="submit" class="dropdown-item text-danger">
+                                                <i class="fas fa-sign-out-alt me-2"></i>Çıkış Yap
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                        </li>
+                        </ul>
+                    }
+                    else
+                    {
+                        <!-- Guest Menu -->
+                        <ul class="navbar-nav ms-auto">
+                        <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Login">
+                                    <i class="fas fa-sign-in-alt me-1"></i>Giriş Yap
+                                </a>
+                        </li>
+                    </ul>
+                    }
+                </div>
+            </div>
+        </nav>
+    </header>
+    <!-- Main Content Wrapper - Z-Index Fix için tüm içerik navbar hariç burada -->
+    <div class="main-content-wrapper">
+    <div class="container-fluid main-content">
+            <main role="main" class="py-4">
+                <!-- Modern Alert Messages -->
+            @if (TempData["SuccessMessage"] != null)
+            {
+                    <div class="alert alert-success alert-dismissible fade show shadow-modern" role="alert" style="border-left: 4px solid #10b981;">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-check-circle me-3" style="font-size: 1.25rem; color: #10b981;"></i>
+                            <div>
+                                <strong>Başarılı!</strong>
+                                <div>@TempData["SuccessMessage"]</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            
+            @if (TempData["ErrorMessage"] != null)
+            {
+                    <div class="alert alert-danger alert-dismissible fade show shadow-modern" role="alert" style="border-left: 4px solid #ef4444;">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-exclamation-circle me-3" style="font-size: 1.25rem; color: #ef4444;"></i>
+                            <div>
+                                <strong>Hata!</strong>
+                                <div>@TempData["ErrorMessage"]</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            
+            @if (TempData["InfoMessage"] != null)
+            {
+                    <div class="alert alert-info alert-dismissible fade show shadow-modern" role="alert" style="border-left: 4px solid #06b6d4;">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-info-circle me-3" style="font-size: 1.25rem; color: #06b6d4;"></i>
+                            <div>
+                                <strong>Bilgi</strong>
+                                <div>@TempData["InfoMessage"]</div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            
+                <!-- Page Content -->
+            @RenderBody()
+        </main>
+        </div>
+    </div>
+
+    <footer class="modern-footer">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <p class="mb-0 footer-text">
+                        <i class="fas fa-copyright me-2"></i>
+                        @DateTime.Now.Year - Talep Yönetim Sistemi
+                    </p>
+                </div>
+                <div class="col-md-6 text-end">
+                    <small class="footer-text">
+                        <i class="fas fa-code me-1"></i>
+                        ASP.NET Core ile geliştirilmiştir
+                    </small>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <style>
+        /* ========================================
+           🦶 MODERN FOOTER STYLES  
+           ========================================= */
+        .modern-footer {
+            background: var(--gradient-light);
+            border-top: 2px solid hsla(var(--hsl-timberwolf), 0.3);
+            padding: var(--spacing-lg) 0;
+            margin-top: var(--spacing-xl);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .footer-text {
+            color: var(--dark-color);
+            font-weight: 500;
+        }
+        
+        .footer-text i {
+            color: var(--primary-color);
+        }
+        
+        /* Modern Alerts */
+        .alert {
+            border: none;
+            border-radius: var(--border-radius-md);
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .alert-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: #065f46;
+        }
+        
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #7f1d1d;
+        }
+        
+        .alert-info {
+            background: rgba(6, 182, 212, 0.1);
+            color: #0c4a6e;
+        }
+        
+        .btn-close {
+            filter: none;
+            opacity: 0.7;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-close:hover {
+            opacity: 1;
+            transform: scale(1.1);
+        }
+    </style>
+
+    <!-- Scripts -->
+    <!-- jQuery (en önce yüklenecek) -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    
+    <!-- Bootstrap Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- jQuery Validation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+    
+    <!-- DataTables JS -->
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    
+    <!-- SignalR -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+    
+    <!-- Site Scripts -->
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    
+    <!-- Global Scripts -->
+    <script>
+        // Debug: Check if libraries are loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔍 DEBUG: jQuery loaded?', typeof $ !== 'undefined');
+            console.log('🔍 DEBUG: Bootstrap loaded?', typeof bootstrap !== 'undefined');
+            
+            if (typeof bootstrap !== 'undefined') {
+                console.log('✅ Bootstrap is available');
+                // Manually initialize all dropdowns if needed
+                const dropdownElementList = document.querySelectorAll('.dropdown-toggle');
+                dropdownElementList.forEach(dropdown => {
+                    new bootstrap.Dropdown(dropdown);
+                    console.log('🔄 Dropdown initialized:', dropdown);
+                });
+                
+                // Initialize nested dropdowns specifically for dropend
+                document.querySelectorAll('.dropdown .dropdown').forEach(function(nestedDropdown) {
+                    nestedDropdown.addEventListener('show.bs.dropdown', function(e) {
+                        e.stopPropagation();
+                    });
+                });
+            } else {
+                console.error('❌ Bootstrap not loaded!');
+            }
+            
+            // Auto-hide alerts
+            const alerts = document.querySelectorAll('.alert:not(.alert-permanent)');
+            alerts.forEach(alert => {
+                setTimeout(() => {
+                    if (typeof bootstrap !== 'undefined') {
+                        const bsAlert = new bootstrap.Alert(alert);
+                        bsAlert.close();
+                    }
+                }, 5000);
+            });
+        });
+
+        // Confirm logout
+        document.querySelectorAll('form[action*="Logout"] button').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                if (!confirm('Çıkış yapmak istediğinizden emin misiniz?')) {
+                    e.preventDefault();
+                }
+            });
+        });
+
+        // Loading states for forms
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', function() {
+                const submitBtns = form.querySelectorAll('button[type="submit"]');
+                submitBtns.forEach(btn => {
+                    btn.classList.add('disabled');
+                    const originalText = btn.innerHTML;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>İşleniyor...';
+                    
+                    setTimeout(() => {
+                        btn.classList.remove('disabled');
+                        btn.innerHTML = originalText;
+                    }, 5000);
+                });
+            });
+        });
+
+        // Dropdown z-index ve hover kontrolü
+        document.addEventListener('DOMContentLoaded', function() {
+            // Tüm dropdown'ları dinle
+            document.querySelectorAll('.dropdown').forEach(dropdown => {
+                const toggle = dropdown.querySelector('.dropdown-toggle');
+                const menu = dropdown.querySelector('.dropdown-menu');
+                const parentRow = dropdown.closest('tr');
+
+                if (toggle && menu) {
+                    // Dropdown açıldığında
+                    toggle.addEventListener('show.bs.dropdown', function() {
+                        dropdown.classList.add('dropdown-active');
+                        if (parentRow) {
+                            parentRow.classList.add('dropdown-open');
+                            parentRow.style.position = 'relative';
+                            parentRow.style.zIndex = '10000';
+                        }
+                        
+                        // Menu'yu en üste çıkar
+                        menu.style.zIndex = '10001';
+                        menu.style.position = 'absolute';
+                    });
+
+                    // Dropdown kapandığında
+                    toggle.addEventListener('hide.bs.dropdown', function() {
+                        dropdown.classList.remove('dropdown-active');
+                        if (parentRow) {
+                            parentRow.classList.remove('dropdown-open');
+                            parentRow.style.position = '';
+                            parentRow.style.zIndex = '';
+                        }
+                        
+                        menu.style.zIndex = '';
+                        menu.style.position = '';
+                    });
+                }
+            });
+        });
+    </script>
+    
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <!-- Global SignalR and Notifications -->
+        <script>
+            let globalNotifications = [];
+            let notificationConnection = null;
+            
+            // Initialize SignalR connection when user is authenticated
+            document.addEventListener('DOMContentLoaded', function() {
+                initializeNotifications();
+            });
+            
+            function initializeNotifications() {
+                // Build SignalR connection
+                notificationConnection = new signalR.HubConnectionBuilder()
+                    .withUrl("/notificationHub")
+                    .build();
+                
+                // Start connection
+                notificationConnection.start()
+                    .then(function () {
+                        console.log('🔗 SignalR Connected for notifications');
+                        loadExistingNotifications(); // Mevcut bildirimleri yükle
+                    })
+                    .catch(function (err) {
+                        console.error('❌ SignalR Connection Error: ', err);
+                        // Retry connection after 5 seconds
+                        setTimeout(initializeNotifications, 5000);
+                    });
+                
+                // Listen for new notifications
+                notificationConnection.on("ReceiveNotification", function (notification) {
+                    addNotificationToList(notification);
+                    showNotificationToast(notification);
+                    updateNotificationBadge();
+                });
+                
+                // Handle connection errors
+                notificationConnection.onclose(function() {
+                    console.warn('⚠️ SignalR Connection closed. Attempting to reconnect...');
+                    setTimeout(initializeNotifications, 2000);
+                });
+                
+                // Mark all as read button
+                document.getElementById('markAllReadBtn')?.addEventListener('click', function() {
+                    markAllNotificationsAsRead();
+                });
+
+                // Dropdown açıldığında bildirimleri yenile
+                const notificationDropdown = document.getElementById('notificationDropdown');
+                if (notificationDropdown) {
+                    notificationDropdown.addEventListener('shown.bs.dropdown', function () {
+                        loadExistingNotifications();
+                    });
+                }
+            }
+
+            // Mevcut bildirimleri veritabanından yükle - TÜM bildirimler (ReadAt'e göre ayrım)
+            function loadExistingNotifications() {
+                fetch('@Url.Action("GetNotifications", "Notification")' + '?pageSize=10')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Mevcut bildirimleri temizle
+                            globalNotifications = [];
+                            const notificationList = document.getElementById('notificationList');
+                            
+                            if (data.notifications && data.notifications.length > 0) {
+                                let notificationHtml = '';
+                                
+                                data.notifications.forEach(notification => {
+                                    // Global array'e ekle (ReadAt bilgisiyle)
+                                    globalNotifications.push({
+                                        id: notification.id,
+                                        title: notification.title,
+                                        message: notification.message,
+                                        isRead: notification.isRead, // ReadAt'e göre hesaplanmış
+                                        readAt: notification.readAt,
+                                        timestamp: notification.id,
+                                        createdAt: notification.createdAt,
+                                        actionUrl: notification.actionUrl
+                                    });
+
+                                    // HTML oluştur - ReadAt'e göre style
+                                    const readClass = notification.isRead ? 'read' : 'unread';
+                                    const typeIcon = getNotificationIcon(notification.type);
+                                    const opacity = notification.isRead ? 'opacity-75' : '';
+                                    
+                                    notificationHtml += `
+                                        <li class="notification-item ${readClass} ${opacity}" data-notification-id="${notification.id}">
+                                            <div class="d-flex justify-content-between">
+                                                <div class="d-flex">
+                                                    <div class="notification-avatar me-3">
+                                                        <i class="${typeIcon}"></i>
+                                                    </div>
+                                                    <div class="notification-content">
+                                                        <div class="notification-title">${notification.title} ${notification.isRead ? '<small class="text-muted">(Okunmuş)</small>' : ''}</div>
+                                                        <div class="notification-message">${notification.message}</div>
+                                                        <div class="notification-time">${notification.createdAt}${notification.readAt ? ` - Okunma: ${notification.readAt}` : ''}</div>
+                                                        ${notification.actionUrl && notification.actionUrl !== '#' ? `
+                                                            <div class="notification-actions mt-2">
+                                                                <a href="${notification.actionUrl}" class="btn btn-sm btn-primary">Görüntüle</a>
+                                                                ${!notification.isRead ? `<button type="button" class="btn btn-sm btn-outline-secondary" onclick="markNotificationAsRead('${notification.id}')">Okundu İşaretle</button>` : ''}
+                                                            </div>
+                                                        ` : ''}
+                                                    </div>
+                                                </div>
+                                                <div class="notification-delete">
+                                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteNotification('${notification.id}')" title="Bildirimi Sil">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </li>
+                                    `;
+                                });
+                                
+                                notificationList.innerHTML = notificationHtml;
+                            } else {
+                                // Boş durum göster
+                                notificationList.innerHTML = `
+                                    <li class="text-center text-muted py-3">
+                                        <i class="fas fa-bell-slash fa-2x mb-2"></i>
+                                        <div>Henüz bildirim yok</div>
+                                    </li>
+                                `;
+                            }
+                            
+                            updateNotificationBadge();
+                        }
+                    })
+                    .catch(error => {
+                        console.error('❌ Error loading notifications:', error);
+                    });
+            }
+
+            // Bildirim tipine göre icon döndür
+            function getNotificationIcon(type) {
+                switch(type) {
+                    case 'success': return 'fas fa-check-circle text-success';
+                    case 'danger': case 'error': return 'fas fa-exclamation-circle text-danger';
+                    case 'warning': return 'fas fa-exclamation-triangle text-warning';
+                    case 'info': default: return 'fas fa-info-circle text-info';
+                }
+            }
+            
+            function addNotificationToList(notification) {
+                // Create notification HTML
+                const notificationHtml = `
+                    <li class="notification-item unread" data-notification-id="${notification.timestamp}">
+                        <div class="d-flex">
+                            <div class="notification-avatar me-3">
+                                <i class="fas fa-bell"></i>
+                            </div>
+                            <div class="notification-content">
+                                <div class="notification-title">${notification.title}</div>
+                                <div class="notification-message">${notification.message}</div>
+                                <div class="notification-time">Az önce</div>
+                                ${notification.actionUrl ? `
+                                    <div class="notification-actions">
+                                        <a href="${notification.actionUrl}" class="btn btn-sm btn-primary">Görüntüle</a>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="markNotificationAsRead('${notification.timestamp}')">Okundu İşaretle</button>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </li>
+                `;
+                
+                // Add to global array
+                globalNotifications.unshift(notification);
+                
+                // Update UI
+                const notificationList = document.getElementById('notificationList');
+                const emptyState = notificationList.querySelector('.text-center');
+                
+                if (emptyState) {
+                    notificationList.innerHTML = notificationHtml;
+                } else {
+                    notificationList.insertAdjacentHTML('afterbegin', notificationHtml);
+                }
+                
+                // Limit to 20 notifications
+                const items = notificationList.querySelectorAll('.notification-item');
+                if (items.length > 20) {
+                    items[items.length - 1].remove();
+                    globalNotifications = globalNotifications.slice(0, 20);
+                }
+            }
+            
+            function showNotificationToast(notification) {
+                // Create toast container if doesn't exist
+                if (!document.getElementById('toastContainer')) {
+                    document.body.insertAdjacentHTML('beforeend', '<div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3"></div>');
+                }
+                
+                // Create toast HTML
+                const toastHtml = `
+                    <div class="toast align-items-center text-bg-primary border-0" role="alert">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                <strong>${notification.title}</strong><br>
+                                ${notification.message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+                        </div>
+                    </div>
+                `;
+                
+                // Add and show toast
+                const toastContainer = document.getElementById('toastContainer');
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = toastHtml;
+                const toastElement = tempDiv.firstElementChild;
+                
+                toastContainer.appendChild(toastElement);
+                
+                const bsToast = new bootstrap.Toast(toastElement);
+                bsToast.show();
+                
+                // Remove after hidden
+                toastElement.addEventListener('hidden.bs.toast', function() {
+                    this.remove();
+                });
+            }
+            
+            function updateNotificationBadge() {
+                const unreadCount = globalNotifications.filter(n => !n.isRead).length;
+                const badge = document.getElementById('notificationBadge');
+                
+                if (unreadCount > 0) {
+                    badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+                    badge.classList.remove('d-none');
+                } else {
+                    badge.classList.add('d-none');
+                }
+            }
+            
+            function markNotificationAsRead(notificationId) {
+                // Veritabanında bildirimi okundu olarak işaretle
+                fetch('@Url.Action("MarkAsRead", "Notification")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('[name="__RequestVerificationToken"]')?.value || ''
+                    },
+                    body: JSON.stringify({ id: notificationId })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Bildirimi görsel olarak "okunmuş" olarak işaretle
+                const item = document.querySelector(`[data-notification-id="${notificationId}"]`);
+                if (item) {
+                            // Class'ları güncelle
+                    item.classList.remove('unread');
+                            item.classList.add('read', 'opacity-75');
+                            
+                            // Başlığa "(Okunmuş)" ekle
+                            const titleElement = item.querySelector('.notification-title');
+                            if (titleElement && !titleElement.innerHTML.includes('(Okunmuş)')) {
+                                titleElement.innerHTML += ' <small class="text-muted">(Okunmuş)</small>';
+                            }
+                            
+                            // "Okundu İşaretle" butonunu kaldır
+                            const readButton = item.querySelector('.btn-outline-secondary');
+                            if (readButton) {
+                                readButton.remove();
+                            }
+                            
+                            // Zaman bilgisini güncelle (ReadAt bilgisi)
+                            const timeElement = item.querySelector('.notification-time');
+                            if (timeElement) {
+                                const now = new Date().toLocaleString('tr-TR');
+                                timeElement.innerHTML += ` - Okunma: ${now}`;
+                            }
+                        }
+                        
+                        // Global array'i güncelle
+                        const notification = globalNotifications.find(n => 
+                            n.id == notificationId || n.timestamp == notificationId);
+                        if (notification) {
+                            notification.isRead = true;
+                            notification.readAt = new Date().toLocaleString('tr-TR');
+                }
+                
+                updateNotificationBadge();
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Error marking notification as read:', error);
+                });
+            }
+            
+            function markAllNotificationsAsRead() {
+                // Veritabanında tüm bildirimleri okundu olarak işaretle
+                fetch('@Url.Action("MarkAllAsRead", "Notification")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('[name="__RequestVerificationToken"]')?.value || ''
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Tüm okunmamış bildirimleri görsel olarak "okunmuş" olarak işaretle
+                        const unreadItems = document.querySelectorAll('.notification-item.unread');
+                        const now = new Date().toLocaleString('tr-TR');
+                        
+                        unreadItems.forEach(item => {
+                            // Class'ları güncelle
+                    item.classList.remove('unread');
+                            item.classList.add('read', 'opacity-75');
+                            
+                            // Başlığa "(Okunmuş)" ekle
+                            const titleElement = item.querySelector('.notification-title');
+                            if (titleElement && !titleElement.innerHTML.includes('(Okunmuş)')) {
+                                titleElement.innerHTML += ' <small class="text-muted">(Okunmuş)</small>';
+                            }
+                            
+                            // "Okundu İşaretle" butonlarını kaldır
+                            const readButton = item.querySelector('.btn-outline-secondary');
+                            if (readButton) {
+                                readButton.remove();
+                            }
+                            
+                            // Zaman bilgisini güncelle
+                            const timeElement = item.querySelector('.notification-time');
+                            if (timeElement && !timeElement.innerHTML.includes('Okunma:')) {
+                                timeElement.innerHTML += ` - Okunma: ${now}`;
+                            }
+                        });
+                        
+                        // Global array'i güncelle - tüm bildirimleri okunmuş yap
+                        globalNotifications.forEach(n => {
+                            if (!n.isRead) {
+                                n.isRead = true;
+                                n.readAt = now;
+                            }
+                });
+                
+                updateNotificationBadge();
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Error marking all notifications as read:', error);
+                });
+            }
+            
+            // Bildirimi sil
+            function deleteNotification(notificationId) {
+                if (!confirm('Bu bildirimi kalıcı olarak silmek istediğinize emin misiniz?')) {
+                    return;
+                }
+                
+                fetch('@Url.Action("Delete", "Notification")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                        'RequestVerificationToken': document.querySelector('[name="__RequestVerificationToken"]')?.value || ''
+                    },
+                    body: `notificationId=${notificationId}`
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Bildirimi dropdown'dan kaldır
+                        const item = document.querySelector(`[data-notification-id="${notificationId}"]`);
+                        if (item) {
+                            item.remove();
+                        }
+                        
+                        // Global array'den kaldır
+                        globalNotifications = globalNotifications.filter(n => 
+                            n.id != notificationId && n.timestamp != notificationId);
+                        
+                        // Eğer dropdown boş kaldıysa boş mesajı göster
+                        const notificationList = document.getElementById('notificationList');
+                        if (notificationList && notificationList.children.length === 0) {
+                            notificationList.innerHTML = '<li class="text-center py-3 text-muted">Bildiriminiz bulunmuyor</li>';
+                        }
+                        
+                        updateNotificationBadge();
+                        
+                        // Başarı mesajı göster (opsiyonel)
+                        console.log('✅ Bildirim silindi:', data.message);
+                    } else {
+                        alert('❌ ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('❌ Error deleting notification:', error);
+                    alert('❌ Bildirim silinirken hata oluştu!');
+                });
+            }
+        </script>
+    }
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

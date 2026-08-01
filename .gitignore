@@ -1,0 +1,26 @@
+## Build & Binaries
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+.vscode/
+
+## Database & Local Data
+*.db
+*.sqlite
+TicketManagementSystem/TicketManagement.db
+
+## Logs
+Logs/
+*.log
+TicketManagementSystem/TicketManagement.UI/Logs/
+
+## OS & Cursor files
+.DS_Store
+Thumbs.db
+.cursor/

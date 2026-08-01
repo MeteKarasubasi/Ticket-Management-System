@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Dashboard Debug Tool</title>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .debug-info { background: #f0f0f0; padding: 10px; margin: 10px 0; border-radius: 5px; }
+        .error { color: red; font-weight: bold; }
+        .success { color: green; font-weight: bold; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🐛 Dashboard Debug Tool</h1>
+    
+    <div class="debug-info">
+        <h3>🔍 JavaScript Console Debug Test</h3>
+        <p>Bu tool ile dashboard API endpoint'lerini test edebilirsiniz.</p>
+        <p><strong>Kullanım:</strong> Önce giriş yapın, sonra bu sayfadan test edin.</p>
+    </div>
+
+    <div id="results"></div>
+
+    <button onclick="testStatusAPI()">Test Status Distribution API</button>
+    <button onclick="testTrendAPI()">Test Request Trend API</button>
+    <button onclick="testJQuery()">Test jQuery</button>
+    <button onclick="testChartJS()">Test Chart.js CDN</button>
+    <button onclick="clearResults()">Clear Results</button>
+
+    <script>
+        function log(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = type;
+            div.innerHTML = `<strong>[${new Date().toLocaleTimeString()}]</strong> ${message}`;
+            document.getElementById('results').appendChild(div);
+            console.log(message);
+        }
+
+        function testJQuery() {
+            if (typeof $ !== 'undefined') {
+                log('✅ jQuery loaded successfully: v' + $.fn.jquery, 'success');
+            } else {
+                log('❌ jQuery not loaded!', 'error');
+            }
+        }
+
+        function testChartJS() {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/chart.js';
+            script.onload = function() {
+                if (typeof Chart !== 'undefined') {
+                    log('✅ Chart.js loaded successfully', 'success');
+                } else {
+                    log('❌ Chart.js failed to load', 'error');
+                }
+            };
+            script.onerror = function() {
+                log('❌ Chart.js CDN failed to load', 'error');
+            };
+            document.head.appendChild(script);
+        }
+
+        function testStatusAPI() {
+            log('🔍 Testing Status Distribution API...', 'info');
+            
+            $.ajax({
+                url: 'http://localhost:5000/Dashboard/GetStatusDistributionData',
+                type: 'GET',
+                xhrFields: {
+                    withCredentials: true
+                },
+                success: function(data) {
+                    log('✅ Status API Success!', 'success');
+                    log('<pre>' + JSON.stringify(data, null, 2) + '</pre>', 'success');
+                    
+                    // Check data structure
+                    if (data.labels && data.data) {
+                        log(`📊 Data structure OK: ${data.labels.length} labels, ${data.data.length} data points`, 'success');
+                    } else {
+                        log('⚠️ Data structure missing labels or data arrays', 'error');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    log('❌ Status API Error: ' + status + ' - ' + error, 'error');
+                    log('Response: ' + xhr.responseText.substring(0, 200) + '...', 'error');
+                    
+                    if (xhr.status === 401) {
+                        log('🔒 Authentication required - make sure you are logged in!', 'error');
+                    }
+                }
+            });
+        }
+
+        function testTrendAPI() {
+            log('🔍 Testing Request Trend API...', 'info');
+            
+            $.ajax({
+                url: 'http://localhost:5000/Dashboard/GetRequestTrendData',
+                type: 'GET',
+                data: { days: 30 },
+                xhrFields: {
+                    withCredentials: true
+                },
+                success: function(data) {
+                    log('✅ Trend API Success!', 'success');
+                    log('<pre>' + JSON.stringify(data, null, 2) + '</pre>', 'success');
+                    
+                    // Check data structure
+                    if (data.labels && data.data) {
+                        log(`📈 Data structure OK: ${data.labels.length} labels, ${data.data.length} data points`, 'success');
+                    } else {
+                        log('⚠️ Data structure missing labels or data arrays', 'error');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    log('❌ Trend API Error: ' + status + ' - ' + error, 'error');
+                    log('Response: ' + xhr.responseText.substring(0, 200) + '...', 'error');
+                    
+                    if (xhr.status === 401) {
+                        log('🔒 Authentication required - make sure you are logged in!', 'error');
+                    }
+                }
+            });
+        }
+
+        function clearResults() {
+            document.getElementById('results').innerHTML = '';
+        }
+
+        // Auto test when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            log('🚀 Debug tool loaded', 'info');
+            testJQuery();
+            
+            // Wait a bit then test APIs
+            setTimeout(() => {
+                log('⏰ Auto-testing APIs in 2 seconds...', 'info');
+                setTimeout(() => {
+                    testStatusAPI();
+                    setTimeout(() => testTrendAPI(), 1000);
+                }, 2000);
+            }, 1000);
+        });
+    </script>
+
+    <div class="debug-info">
+        <h3>📋 Troubleshooting Steps:</h3>
+        <ol>
+            <li><strong>Giriş yaptınız mı?</strong> http://localhost:5000 'de admin/123456 ile giriş yapın</li>
+            <li><strong>Browser Console'u açın:</strong> F12 > Console tab</li>
+            <li><strong>Bu test'leri çalıştırın</strong> ve sonuçları kontrol edin</li>
+            <li><strong>401 hatası alıyorsanız:</strong> Authentication sorunu var</li>
+            <li><strong>CORS hatası alıyorsanız:</strong> Same-origin policy sorunu</li>
+            <li><strong>JSON data yoksa:</strong> API endpoint'inde sorun var</li>
+        </ol>
+    </div>
+</body>
+</html>

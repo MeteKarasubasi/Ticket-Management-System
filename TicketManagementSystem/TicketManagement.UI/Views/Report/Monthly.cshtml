@@ -1,0 +1,448 @@
+@using TicketManagement.UI.Controllers
+@model dynamic
+@{
+    ViewData["Title"] = "Aylık Rapor";
+    var selectedYear = ViewBag.SelectedYear;
+    var selectedMonth = ViewBag.SelectedMonth;
+    var monthName = ViewBag.MonthName;
+    var isYetkili = ViewBag.IsYetkili;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Sayfa Başlığı -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0 text-gray-800">
+                        <i class="fas fa-chart-line me-2 text-primary"></i>
+                        Aylık Rapor - @monthName
+                    </h1>
+                    <p class="text-muted mb-0">Seçilen ay için detaylı performans raporu</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="@Url.Action("Yearly", "Report")" class="btn btn-outline-secondary">
+                        <i class="fas fa-calendar-alt me-1"></i> Yıllık Rapor
+                    </a>
+                    <a href="@Url.Action("Index", "Dashboard")" class="btn btn-primary">
+                        <i class="fas fa-home me-1"></i> Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Tarih Seçici - Kompakt -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header py-2 bg-light">
+                    <h6 class="m-0 font-weight-bold text-primary small">
+                        <i class="fas fa-calendar me-2"></i>Rapor Dönemi
+                    </h6>
+                </div>
+                <div class="card-body py-3">
+                    <form method="get" class="row g-2 align-items-end">
+                        <div class="col-lg-3 col-md-4 col-6">
+                            <label for="yearSelect" class="form-label small">Yıl</label>
+                            <select id="yearSelect" name="year" class="form-select form-select-sm">
+                                @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 5; y--)
+                                {
+                                    <option value="@y" selected="@(y == selectedYear)">@y</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-4 col-6">
+                            <label for="monthSelect" class="form-label small">Ay</label>
+                            <select id="monthSelect" name="month" class="form-select form-select-sm">
+                                @for (int m = 1; m <= 12; m++)
+                                {
+                                    var monthDisplayName = new DateTime(2023, m, 1).ToString("MMMM");
+                                    <option value="@m" selected="@(m == selectedMonth)">@monthDisplayName</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-4 col-12">
+                            <button type="submit" class="btn btn-primary btn-sm px-3">
+                                <i class="fas fa-search me-1"></i> Rapor Getir
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- İstatistik Kartları - Kompakt -->
+            <div class="row mb-3">
+                <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
+                    <div class="card border-left-primary shadow-sm h-100 py-3">
+                        <div class="card-body p-3">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col">
+                                    <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                        Toplam Talep
+                                    </div>
+                                    <div class="h4 mb-0 font-weight-bold text-dark-contrast" id="totalRequests">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                    </div>
+                                </div>
+                                <div class="col-auto ms-2">
+                                    <div class="icon-circle bg-primary">
+                                        <i class="fas fa-clipboard-list text-white"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
+                    <div class="card border-left-success shadow-sm h-100 py-3">
+                        <div class="card-body p-3">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col">
+                                    <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                        Tamamlanan
+                                    </div>
+                                    <div class="h4 mb-0 font-weight-bold text-dark-contrast" id="completedRequests">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                    </div>
+                                </div>
+                                <div class="col-auto ms-2">
+                                    <div class="icon-circle bg-success">
+                                        <i class="fas fa-check-circle text-white"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
+                    <div class="card border-left-warning shadow-sm h-100 py-3">
+                        <div class="card-body p-3">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col">
+                                    <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                        Ortalama Süre
+                                    </div>
+                                    <div class="h4 mb-0 font-weight-bold text-dark-contrast" id="averageTime">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                    </div>
+                                </div>
+                                <div class="col-auto ms-2">
+                                    <div class="icon-circle bg-warning">
+                                        <i class="fas fa-clock text-white"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-3 col-lg-6 col-md-6 mb-3">
+                    <div class="card border-left-info shadow-sm h-100 py-3">
+                        <div class="card-body p-3">
+                            <div class="row no-gutters align-items-center">
+                                <div class="col">
+                                    <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                        Başarı Oranı
+                                    </div>
+                                    <div class="h4 mb-0 font-weight-bold text-dark-contrast" id="successRate">
+                                        <i class="fas fa-spinner fa-spin"></i>
+                                    </div>
+                                </div>
+                                <div class="col-auto ms-2">
+                                    <div class="icon-circle bg-info">
+                                        <i class="fas fa-percentage text-white"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grafik ve Tablo - Kompakt -->
+            <div class="row mb-3">
+                <div class="col-xl-8 col-lg-7 mb-3">
+                    <div class="card shadow-sm">
+                        <div class="card-header py-2 bg-light">
+                            <h6 class="m-0 font-weight-bold text-primary small">
+                                <i class="fas fa-chart-bar me-2"></i>Günlük Talep Dağılımı
+                            </h6>
+                        </div>
+                        <div class="card-body p-2">
+                            <canvas id="monthlyChart" style="height: 320px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-xl-4 col-lg-5 mb-3">
+                    <div class="card shadow-sm">
+                        <div class="card-header py-2 bg-light">
+                            <h6 class="m-0 font-weight-bold text-primary small">
+                                <i class="fas fa-chart-pie me-2"></i>Durum Dağılımı
+                            </h6>
+                        </div>
+                        <div class="card-body p-2">
+                            <canvas id="statusChart" style="height: 320px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detaylı Tablo - Kompakt -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header py-2 bg-light">
+                    <h6 class="m-0 font-weight-bold text-primary small">
+                        <i class="fas fa-table me-2"></i>Detaylı İstatistikler
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="reportTable">
+                            <thead>
+                                <tr>
+                                    <th>Günü</th>
+                                    <th>Bekleyen</th>
+                                    <th>Onaylandı</th>
+                                    <th>İşlemde</th>
+                                    <th>Tamamlanan</th>
+                                    <th>Toplam</th>
+                                    <th>Başarı Oranı</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reportTableBody">
+                                <!-- JavaScript ile doldurulacak -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+$(document).ready(function() {
+    loadMonthlyReport();
+    
+    function loadMonthlyReport() {
+        const year = @selectedYear;
+        const month = @selectedMonth;
+        
+        $.ajax({
+            url: '@Url.Action("GetMonthlyData", "Report")',
+            type: 'GET',
+            data: { year: year, month: month },
+            success: function(data) {
+                console.log('🔍 FULL API Response:', JSON.stringify(data, null, 2));
+                console.log('📊 API Data type:', typeof data);
+                console.log('📊 RequestsCreated:', data.RequestsCreated);
+                console.log('📊 DailyStats:', data.DailyStats);
+                console.log('📊 DailyStats length:', data.DailyStats ? data.DailyStats.length : 'null');
+                
+                updateStatistics(data);
+                createCharts(data);
+                fillDetailTable(data);
+            },
+            error: function() {
+                showAlert('danger', 'Aylık rapor verileri alınırken hata oluştu.');
+            }
+        });
+    }
+    
+    function updateStatistics(data) {
+        console.log('📊 Monthly stats data:', data);
+        $('#totalRequests').text(data.RequestsCreated || 0);
+        $('#completedRequests').text(data.RequestsCompleted || 0);
+        $('#averageTime').text((data.AverageResolutionTime || 0).toFixed(1) + ' gün');
+        $('#successRate').text('%' + (data.CompletionRate || 0).toFixed(1));
+    }
+    
+    function createCharts(data) {
+        console.log('📈 Creating charts with data:', data);
+        
+        // Günlük trend chart - DailyStats kullanarak
+        if (data.DailyStats && data.DailyStats.length > 0) {
+            createDailyChart(data.DailyStats);
+        }
+        
+        // Status distribution chart - ayrı API çağırarak
+        loadStatusChart(data.Year, data.Month);
+    }
+    
+    function createDailyChart(dailyStats) {
+        const ctx = document.getElementById('monthlyChart').getContext('2d');
+        console.log('📅 Daily stats for chart:', dailyStats);
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: dailyStats.map(d => new Date(d.Date).toLocaleDateString('tr-TR', { day: '2-digit', month: 'short' })),
+                datasets: [{
+                    label: 'Toplam Oluşturulan',
+                    data: dailyStats.map(d => d.Created),
+                    borderColor: 'rgb(54, 162, 235)',
+                    backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                    tension: 0.4,
+                    fill: true
+                }, {
+                    label: 'Tamamlanan',
+                    data: dailyStats.map(d => d.Completed),
+                    borderColor: 'rgb(75, 192, 192)',
+                    backgroundColor: 'rgba(75, 192, 192, 0.1)',
+                    tension: 0.4
+                }, {
+                    label: 'İşlemde',
+                    data: dailyStats.map(d => d.InProgress),
+                    borderColor: 'rgb(255, 159, 64)',
+                    backgroundColor: 'rgba(255, 159, 64, 0.1)',
+                    tension: 0.4
+                }, {
+                    label: 'Onaylandı',
+                    data: dailyStats.map(d => d.Approved),
+                    borderColor: 'rgb(13, 110, 253)',
+                    backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                    tension: 0.4
+                }, {
+                    label: 'Bekleyen',
+                    data: dailyStats.map(d => d.Pending),
+                    borderColor: 'rgb(108, 117, 125)',
+                    backgroundColor: 'rgba(108, 117, 125, 0.1)',
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    }
+                }
+            }
+        });
+    }
+    
+    function loadStatusChart(year, month) {
+        console.log('🍩 Loading status chart for', year, month);
+        
+        $.ajax({
+            url: '@Url.Action("GetStatusDistributionData", "Dashboard")',
+            type: 'GET',
+            success: function(statusData) {
+                console.log('✅ Status distribution data:', statusData);
+                createStatusChart(statusData);
+            },
+            error: function(xhr, status, error) {
+                console.error('❌ Failed to load status distribution data:', error);
+            }
+        });
+    }
+    
+    function createStatusChart(statusData) {
+        const ctx = document.getElementById('statusChart').getContext('2d');
+        
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: statusData.Labels,
+                datasets: [{
+                    data: statusData.Data,
+                    backgroundColor: statusData.BackgroundColors || [
+                        '#FF6384',
+                        '#36A2EB', 
+                        '#FFCE56',
+                        '#4BC0C0',
+                        '#9966FF'
+                    ],
+                    borderColor: statusData.BorderColors || [
+                        '#FF6384',
+                        '#36A2EB', 
+                        '#FFCE56',
+                        '#4BC0C0',
+                        '#9966FF'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+    }
+    
+    function fillDetailTable(data) {
+        const tbody = $('#reportTableBody');
+        tbody.empty();
+        
+        console.log('📋 Filling detail table with:', data.DailyStats);
+        
+        if (data.DailyStats && data.DailyStats.length > 0) {
+            data.DailyStats.forEach(function(day) {
+                // ✅ DÜZELTME: Artık backend'den tüm veriler geliyor
+                const total = day.Created || 0;           // O gün yaratılan toplam talep
+                const completed = day.Completed || 0;     // O gün yaratılandan tamamlananlar  
+                const inProgress = day.InProgress || 0;   // O gün yaratılandan işlemdekiler
+                const pending = day.Pending || 0;         // O gün yaratılandan bekleyenler
+                const approved = day.Approved || 0;       // O gün yaratılandan onaylananlar
+                const cancelled = day.Cancelled || 0;     // O gün yaratılandan iptal edilenler
+                
+                const completionRate = total > 0 ? (completed / total * 100).toFixed(1) : 0;
+                
+                // 🔍 Debug: Sayılar doğru mu kontrol et
+                console.log(`📊 ${new Date(day.Date).toLocaleDateString('tr-TR')}: Total=${total}, Pending=${pending}, Approved=${approved}, InProgress=${inProgress}, Completed=${completed}, Cancelled=${cancelled}`);
+                
+                // Doğrulama: Toplam = alt durumların toplamı olmalı
+                const calculatedTotal = pending + approved + inProgress + completed + cancelled;
+                if (calculatedTotal !== total) {
+                    console.warn(`⚠️ Sayı uyumsuzluğu: ${new Date(day.Date).toLocaleDateString('tr-TR')} - Hesaplanan: ${calculatedTotal}, Gelen: ${total}`);
+                }
+                const dateStr = new Date(day.Date).toLocaleDateString('tr-TR', { 
+                    day: '2-digit', 
+                    month: '2-digit',
+                    year: 'numeric'
+                });
+                
+                const row = `
+                    <tr>
+                        <td>${dateStr}</td>
+                        <td><span class="badge bg-secondary">${pending}</span></td>
+                        <td><span class="badge bg-primary">${approved}</span></td>
+                        <td><span class="badge bg-warning">${inProgress}</span></td>
+                        <td><span class="badge bg-success">${completed}</span></td>
+                        <td><strong>${total}</strong></td>
+                        <td>%${completionRate}</td>
+                    </tr>
+                `;
+                tbody.append(row);
+            });
+        } else {
+            tbody.append('<tr><td colspan="7" class="text-center text-muted">Bu ay için veri bulunamadı.</td></tr>');
+        }
+    }
+    
+    function showAlert(type, message) {
+        const alert = `
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        $('body').prepend(alert);
+    }
+});
+</script>
+}

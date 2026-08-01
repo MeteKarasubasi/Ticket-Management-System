@@ -1,0 +1,610 @@
+@using TicketManagement.UI.Controllers
+@model List<TicketManagement.Models.Entities.Notification>
+@{
+    ViewData["Title"] = "Bildirimler";
+    var unreadCount = ViewBag.UnreadCount ?? 0;
+    var totalCount = ViewBag.TotalCount ?? 0;
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <!-- Sayfa Başlığı -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0 text-gray-800">
+                        <i class="fas fa-bell me-2 text-primary"></i>
+                        Bildirimler
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Toplam @totalCount bildirim, @unreadCount okunmamış
+                    </p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-primary" id="markAllReadBtn">
+                        <i class="fas fa-check-double me-1"></i> Tümünü Okundu İşaretle
+                    </button>
+                    <a href="@Url.Action("Index", "Dashboard")" class="btn btn-primary">
+                        <i class="fas fa-home me-1"></i> Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Bildirim Filtreleri - Kompakt -->
+            <div class="card shadow-sm mb-3">
+                <div class="card-header py-2 bg-light">
+                    <h6 class="m-0 font-weight-bold text-primary small">
+                        <i class="fas fa-filter me-2"></i>Filtreler
+                    </h6>
+                </div>
+                <div class="card-body py-3">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-lg-2 col-md-3 col-6">
+                            <label for="statusFilter" class="form-label small">Durum</label>
+                            <select id="statusFilter" class="form-select form-select-sm">
+                                <option value="all">Tüm Bildirimler</option>
+                                <option value="unread">Okunmamış</option>
+                                <option value="read">Okunmuş</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-3 col-6">
+                            <label for="typeFilter" class="form-label small">Tip</label>
+                            <select id="typeFilter" class="form-select form-select-sm">
+                                <option value="all">Tüm Tipler</option>
+                                <option value="info">Bilgi</option>
+                                <option value="success">Başarı</option>
+                                <option value="warning">Uyarı</option>
+                                <option value="danger">Hata</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-3 col-6">
+                            <label for="dateFilter" class="form-label small">Tarih</label>
+                            <select id="dateFilter" class="form-select form-select-sm">
+                                <option value="all">Tüm Zamanlar</option>
+                                <option value="today">Bugün</option>
+                                <option value="week">Bu Hafta</option>
+                                <option value="month">Bu Ay</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-3 col-6">
+                            <button type="button" class="btn btn-secondary btn-sm px-3" id="clearFiltersBtn">
+                                <i class="fas fa-times me-1"></i> Temizle
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bildirim Listesi - Kompakt -->
+            <div class="card shadow-sm">
+                <div class="card-header py-2 bg-light d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary small">
+                        <i class="fas fa-list me-2"></i>Bildirim Listesi
+                    </h6>
+                    <div>
+                        <button type="button" class="btn btn-sm btn-outline-danger" id="deleteSelectedBtn" disabled>
+                            <i class="fas fa-trash me-1"></i> Seçilenleri Sil
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 40px;">
+                                        <input type="checkbox" id="selectAllNotifications" class="form-check-input">
+                                    </th>
+                                    <th style="width: 50px;"></th>
+                                    <th>Başlık</th>
+                                    <th>Mesaj</th>
+                                    <th style="width: 120px;">Tarih</th>
+                                    <th style="width: 100px;">İşlemler</th>
+                                </tr>
+                            </thead>
+                            <tbody id="notificationTableBody">
+                                @if (Model != null && Model.Any())
+                                {
+                                    @foreach (var notification in Model)
+                                    {
+                                        <tr class="notification-row @(notification.IsRead ? "read" : "unread")" data-id="@notification.NotificationId" data-type="@notification.NotificationType" data-read="@notification.IsRead.ToString().ToLower()">
+                                            <td>
+                                                <input type="checkbox" class="form-check-input notification-checkbox" value="@notification.NotificationId">
+                                            </td>
+                                            <td>
+                                                <div class="notification-status">
+                                                    @if (!notification.IsRead)
+                                                    {
+                                                        <i class="fas fa-circle text-primary" style="font-size: 0.5rem;" title="Okunmamış"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="fas fa-circle text-muted" style="font-size: 0.5rem;" title="Okunmuş"></i>
+                                                    }
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    @switch (notification.NotificationType)
+                                                    {
+                                                        case "info":
+                                                            <i class="fas fa-info-circle text-info me-2"></i>
+                                                            break;
+                                                        case "success":
+                                                            <i class="fas fa-check-circle text-success me-2"></i>
+                                                            break;
+                                                        case "warning":
+                                                            <i class="fas fa-exclamation-triangle text-warning me-2"></i>
+                                                            break;
+                                                        case "danger":
+                                                            <i class="fas fa-exclamation-circle text-danger me-2"></i>
+                                                            break;
+                                                        default:
+                                                            <i class="fas fa-bell text-secondary me-2"></i>
+                                                            break;
+                                                    }
+                                                    <strong class="@(notification.IsRead ? "text-muted" : "text-dark")">@notification.Title</strong>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="@(notification.IsRead ? "text-muted" : "text-dark")">@notification.Message</span>
+                                            </td>
+                                            <td>
+                                                <small class="text-muted">@notification.CreatedAt.ToString("dd.MM.yyyy")<br>@notification.CreatedAt.ToString("HH:mm")</small>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    @if (!notification.IsRead)
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-outline-primary mark-read-btn" data-id="@notification.NotificationId" title="Okundu İşaretle">
+                                                            <i class="fas fa-check"></i>
+                                                        </button>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(notification.Link) && notification.Link != "#")
+                                                    {
+                                                        <a href="@notification.Link" class="btn btn-sm btn-outline-info" title="Detaya Git">
+                                                            <i class="fas fa-external-link-alt"></i>
+                                                        </a>
+                                                    }
+                                                    <button type="button" class="btn btn-sm btn-outline-danger delete-notification-btn" data-id="@notification.NotificationId" title="Sil">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="6" class="text-center py-4">
+                                            <i class="fas fa-bell-slash fa-3x text-muted mb-3"></i>
+                                            <div class="text-muted">Henüz bildiriminiz bulunmuyor.</div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sayfalama -->
+            @if (Model != null && Model.Count > 10)
+            {
+                <nav aria-label="Bildirim sayfalama">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item">
+                            <a class="page-link" href="#" aria-label="Önceki">
+                                <span aria-hidden="true">&laquo;</span>
+                            </a>
+                        </li>
+                        <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                        <li class="page-item"><a class="page-link" href="#">2</a></li>
+                        <li class="page-item"><a class="page-link" href="#">3</a></li>
+                        <li class="page-item">
+                            <a class="page-link" href="#" aria-label="Sonraki">
+                                <span aria-hidden="true">&raquo;</span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+    .notification-row.unread {
+        background-color: #f8f9fa;
+        border-left: 3px solid #007bff;
+    }
+    
+    .notification-row.read {
+        background-color: #fff;
+        opacity: 0.8;
+    }
+    
+    .notification-status {
+        text-align: center;
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: #e8f4f8;
+    }
+    
+    .btn-group .btn {
+        border-radius: 0.25rem;
+        margin-right: 2px;
+    }
+</style>
+}
+
+@section Scripts {
+<script>
+$(document).ready(function() {
+    
+    // Tümünü okundu işaretle
+    $('#markAllReadBtn').click(function() {
+        if (confirm('Tüm bildirimler okundu olarak işaretlenecek. Devam etmek istiyor musunuz?')) {
+            $.ajax({
+                url: '@Url.Action("MarkAllAsRead", "Notification")',
+                type: 'POST',
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        showAlert('danger', response.message);
+                    }
+                },
+                error: function() {
+                    showAlert('danger', 'İşlem sırasında hata oluştu.');
+                }
+            });
+        }
+    });
+    
+    // Tekil bildirim okundu işaretle
+    $('.mark-read-btn').click(function() {
+        const notificationId = $(this).data('id');
+        const row = $(this).closest('tr');
+        
+        $.ajax({
+            url: '@Url.Action("MarkAsRead", "Notification")',
+            type: 'POST',
+            data: { notificationId: notificationId },
+            headers: {
+                'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+            },
+            success: function(response) {
+                if (response.success) {
+                    row.removeClass('unread').addClass('read');
+                    row.find('.notification-status i').removeClass('text-primary').addClass('text-muted');
+                    row.find('.mark-read-btn').remove();
+                    showAlert('success', 'Bildirim okundu olarak işaretlendi.');
+                } else {
+                    showAlert('danger', response.message);
+                }
+            },
+            error: function() {
+                showAlert('danger', 'İşlem sırasında hata oluştu.');
+            }
+        });
+    });
+    
+    // Bildirim sil
+    $('.delete-notification-btn').click(function() {
+        const notificationId = $(this).data('id');
+        const row = $(this).closest('tr');
+        
+        if (confirm('Bu bildirimi silmek istediğinizden emin misiniz?')) {
+            $.ajax({
+                url: '@Url.Action("Delete", "Notification")',
+                type: 'POST',
+                data: { notificationId: notificationId },
+                headers: {
+                    'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(response) {
+                    if (response.success) {
+                        row.fadeOut(300, function() {
+                            $(this).remove();
+                            updateNotificationCount();
+                        });
+                        showAlert('success', 'Bildirim silindi.');
+                    } else {
+                        showAlert('danger', response.message);
+                    }
+                },
+                error: function() {
+                    showAlert('danger', 'İşlem sırasında hata oluştu.');
+                }
+            });
+        }
+    });
+    
+    // Tümünü seç/bırak
+    $('#selectAllNotifications').change(function() {
+        const isChecked = $(this).is(':checked');
+        $('.notification-checkbox').prop('checked', isChecked);
+        updateDeleteButton();
+    });
+    
+    // Tekil checkbox
+    $('.notification-checkbox').change(function() {
+        updateDeleteButton();
+        updateSelectAll();
+    });
+    
+    // Filtreleme
+    $('#statusFilter, #typeFilter, #dateFilter').change(function() {
+        applyFilters();
+    });
+    
+    // Filtreleri temizle
+    $('#clearFiltersBtn').click(function() {
+        $('#statusFilter').val('all');
+        $('#typeFilter').val('all');
+        $('#dateFilter').val('all');
+        $('.notification-row').show();
+    });
+    
+    function updateDeleteButton() {
+        const checkedCount = $('.notification-checkbox:checked').length;
+        $('#deleteSelectedBtn').prop('disabled', checkedCount === 0);
+    }
+    
+    // Seçilenleri sil buton eventi
+    $('#deleteSelectedBtn').click(function() {
+        const selectedIds = [];
+        $('.notification-checkbox:checked').each(function() {
+            selectedIds.push($(this).val());
+        });
+        
+        if (selectedIds.length === 0) {
+            showToast('warning', 'Silmek için en az bir bildirim seçin.');
+            return;
+        }
+        
+        if (confirm(`${selectedIds.length} bildirimi silmek istediğinizden emin misiniz?`)) {
+            deleteSelectedNotifications(selectedIds);
+        }
+    });
+    
+    function deleteSelectedNotifications(notificationIds) {
+        const $btn = $('#deleteSelectedBtn');
+        const originalText = $btn.html();
+        
+        // Loading state
+        $btn.prop('disabled', true);
+        $btn.html('<i class="fas fa-spinner fa-spin me-1"></i> Siliniyor...');
+        
+        $.ajax({
+            url: '@Url.Action("DeleteSelected", "Notification")',
+            type: 'POST',
+            data: { 
+                notificationIds: notificationIds,
+                __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Başarılı silinen bildirimleri DOM'dan kaldır
+                    notificationIds.forEach(function(id) {
+                        $(`.notification-row[data-notification-id="${id}"]`).fadeOut(300, function() {
+                            $(this).remove();
+                            updateNotificationCount();
+                        });
+                    });
+                    
+                    showToast('success', response.message || `${notificationIds.length} bildirim başarıyla silindi.`);
+                    
+                    // Select all checkbox'ı temizle
+                    $('#selectAllNotifications').prop('checked', false);
+                } else {
+                    showToast('error', response.message || 'Bildirimler silinirken hata oluştu.');
+                }
+            },
+            error: function() {
+                showToast('error', 'Beklenmeyen bir hata oluştu.');
+            },
+            complete: function() {
+                // Restore button state
+                $btn.prop('disabled', false);
+                $btn.html(originalText);
+                updateDeleteButton();
+            }
+        });
+    }
+    
+    function updateSelectAll() {
+        const totalCheckboxes = $('.notification-checkbox').length;
+        const checkedCheckboxes = $('.notification-checkbox:checked').length;
+        $('#selectAllNotifications').prop('checked', totalCheckboxes === checkedCheckboxes);
+    }
+    
+    function applyFilters() {
+        const statusFilter = $('#statusFilter').val();
+        const typeFilter = $('#typeFilter').val();
+        const dateFilter = $('#dateFilter').val();
+        
+        $('.notification-row').each(function() {
+            let show = true;
+            
+            // Durum filtresi
+            if (statusFilter !== 'all') {
+                const isRead = $(this).data('read');
+                if (statusFilter === 'read' && !isRead) show = false;
+                if (statusFilter === 'unread' && isRead) show = false;
+            }
+            
+            // Tip filtresi
+            if (typeFilter !== 'all') {
+                const notificationType = $(this).data('type');
+                if (notificationType !== typeFilter) show = false;
+            }
+            
+            // Tarih filtresi - gerçek date parsing
+            if (dateFilter) {
+                try {
+                    const filterDate = new Date(dateFilter);
+                    const notificationDateStr = $(this).data('created-date');
+                    
+                    if (notificationDateStr) {
+                        // Turkish date format parsing (dd.MM.yyyy)
+                        const dateParts = notificationDateStr.split('.');
+                        if (dateParts.length === 3) {
+                            const notificationDate = new Date(
+                                parseInt(dateParts[2]), // year
+                                parseInt(dateParts[1]) - 1, // month (0-based)
+                                parseInt(dateParts[0]) // day
+                            );
+                            
+                            // Compare only dates, not times
+                            if (filterDate.toDateString() !== notificationDate.toDateString()) {
+                                show = false;
+                            }
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Date parsing error:', e);
+                }
+            }
+            
+            $(this).toggle(show);
+        });
+    }
+    
+    function updateNotificationCount() {
+        const totalVisible = $('.notification-row:visible').length;
+        const unreadVisible = $('.notification-row:visible.unread').length;
+        // Sayfa başlığını güncelle
+        $('h1 + p').text(`Toplam ${totalVisible} bildirim, ${unreadVisible} okunmamış`);
+    }
+    
+    // SignalR ile real-time güncellemeler
+    function initializeSignalR() {
+        if (typeof signalR !== 'undefined' && window.notificationConnection) {
+            // Mevcut connection'ı kullan
+            window.notificationConnection.on("NotificationReceived", function(notification) {
+                addNewNotificationToList(notification);
+                showToast('info', `Yeni bildirim: ${notification.title}`);
+            });
+            
+            window.notificationConnection.on("NotificationUpdated", function(notificationId, isRead) {
+                updateNotificationStatus(notificationId, isRead);
+            });
+            
+            window.notificationConnection.on("NotificationDeleted", function(notificationId) {
+                removeNotificationFromList(notificationId);
+            });
+            
+            console.log('✅ Notification SignalR listeners initialized');
+        } else {
+            console.log('⚠️ SignalR not available for notifications');
+            // Fallback: Poll for updates every 30 seconds
+            setInterval(function() {
+                refreshNotificationList();
+            }, 30000);
+        }
+    }
+    
+    function addNewNotificationToList(notification) {
+        const notificationHtml = createNotificationHtml(notification);
+        $('.notification-list').prepend(notificationHtml);
+        updateNotificationCount();
+    }
+    
+    function updateNotificationStatus(notificationId, isRead) {
+        const $row = $(`.notification-row[data-notification-id="${notificationId}"]`);
+        if (isRead) {
+            $row.removeClass('unread').addClass('read');
+            $row.find('.notification-status').html('<span class="badge bg-secondary">Okundu</span>');
+        } else {
+            $row.removeClass('read').addClass('unread');
+            $row.find('.notification-status').html('<span class="badge bg-warning">Okunmadı</span>');
+        }
+        updateNotificationCount();
+    }
+    
+    function removeNotificationFromList(notificationId) {
+        $(`.notification-row[data-notification-id="${notificationId}"]`).fadeOut(300, function() {
+            $(this).remove();
+            updateNotificationCount();
+        });
+    }
+    
+    function refreshNotificationList() {
+        $.get('@Url.Action("GetNotifications", "Notification")', function(response) {
+            if (response.success && response.notifications) {
+                // Lista güncelleme logic'i burada
+                console.log('📝 Notification list refreshed');
+            }
+        });
+    }
+    
+    function createNotificationHtml(notification) {
+        return `
+            <div class="notification-row row align-items-center py-3 border-bottom unread" 
+                 data-notification-id="${notification.id}" data-read="false" data-type="${notification.type}">
+                <div class="col-auto">
+                    <input type="checkbox" class="form-check-input notification-checkbox" value="${notification.id}">
+                </div>
+                <div class="col-auto">
+                    <div class="notification-avatar">
+                        <i class="fas fa-bell text-primary"></i>
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1 notification-title">${notification.title}</h6>
+                            <p class="text-muted mb-2 notification-message">${notification.message}</p>
+                            <small class="text-muted">
+                                <i class="fas fa-clock me-1"></i>${notification.createdAt}
+                            </small>
+                        </div>
+                        <div class="notification-actions d-flex align-items-center gap-2">
+                            <span class="notification-status">
+                                <span class="badge bg-warning">Okunmadı</span>
+                            </span>
+                            <button type="button" class="btn btn-sm btn-outline-primary" 
+                                    onclick="markAsRead(${notification.id}, this)">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" 
+                                    onclick="deleteNotification(${notification.id}, this)">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+    
+    // Sayfa yüklendiğinde SignalR'ı başlat
+    $(document).ready(function() {
+        initializeSignalR();
+    });
+    
+    function showAlert(type, message) {
+        const alert = `
+            <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        $('body').prepend(alert);
+        
+        // 5 saniye sonra otomatik kapat
+        setTimeout(function() {
+            $('.alert').alert('close');
+        }, 5000);
+    }
+});
+</script>
+}

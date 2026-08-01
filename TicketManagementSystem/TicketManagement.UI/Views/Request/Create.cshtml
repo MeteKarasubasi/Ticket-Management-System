@@ -1,0 +1,779 @@
+@model TicketManagement.UI.Controllers.CreateRequestViewModel
+@{
+    ViewData["Title"] = "Yeni Talep Oluştur - Talep Yönetim Sistemi";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-6">
+        <div class="card shadow">
+            <div class="card-header bg-light">
+                <h4 class="mb-0 text-danger">
+                    <i class="fas fa-plus-circle me-2 text-danger"></i>
+                    Yeni Talep Oluştur
+                </h4>
+                <p class="mb-0 opacity-75 text-danger">Sistem üzerinden yeni bir iş emri oluşturun</p>
+            </div>
+            <div class="card-body p-4">
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                                                 <i class="fas fa-exclamation-triangle me-2 text-danger"></i>
+                        <strong>Hata!</strong> Lütfen aşağıdaki alanları kontrol edin.
+                    </div>
+                }
+
+                <form method="post" asp-action="Create" id="createRequestForm">
+                    @Html.AntiForgeryToken()
+                    
+                    <!-- Başlık -->
+                    <div class="mb-4">
+                        <label asp-for="Title" class="form-label fw-bold">
+                            <i class="fas fa-heading me-2 text-primary"></i>
+                            Talep Başlığı <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Title" class="form-control form-control-lg" 
+                               placeholder="Örn: Sistem bakım talebi, Yazılım güncelleme..."
+                               maxlength="200" required>
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Kısa ve açıklayıcı bir başlık yazın (maksimum 200 karakter)
+                        </div>
+                        <div id="titleCharCount" class="form-text text-muted"></div>
+                    </div>
+
+                    <!-- Mesaj -->
+                    <div class="mb-4">
+                        <label asp-for="Message" class="form-label fw-bold">
+                            <i class="fas fa-comment-alt me-2 text-primary"></i>
+                            Talep Detayları <span class="text-danger">*</span>
+                        </label>
+                        <textarea asp-for="Message" class="form-control" rows="5" 
+                                  placeholder="Talep detaylarını açıklayın: Ne yapılması gerekiyor? Hangi adımlar izlenmeli?"
+                                  maxlength="2000" required></textarea>
+                        <span asp-validation-for="Message" class="text-danger"></span>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Talep detaylarını net bir şekilde açıklayın (maksimum 2000 karakter)
+                        </div>
+                        <div id="messageCharCount" class="form-text text-muted"></div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Atanacak Kişi -->
+                        <div class="col-md-6 mb-4">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-user-tag me-2 text-primary"></i>
+                                Atanacak Kişi <span class="text-danger">*</span>
+                            </label>
+                            
+                            <!-- Dynamic User Search Container -->
+                            <div id="dynamicUserSearch">
+                                <!-- Search Input -->
+                                <div class="position-relative">
+                                    <input type="text" 
+                                           class="form-control" 
+                                           id="userSearchInput" 
+                                           placeholder="Kullanıcı ara... (En az 2 karakter girin)"
+                                           autocomplete="off">
+                                    <div class="position-absolute top-50 end-0 translate-middle-y me-3">
+                                        <i class="fas fa-search text-muted" id="searchIcon"></i>
+                                        <div class="spinner-border spinner-border-sm d-none" id="searchSpinner"></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Search Results Dropdown -->
+                                <div class="card position-absolute w-100 shadow-lg d-none" 
+                                     id="userSearchResults" 
+                                     style="z-index: 1050; max-height: 300px; overflow-y: auto;">
+                                    <div class="card-body p-2" id="searchResultsContainer">
+                                        <!-- Search results will be populated here -->
+                                    </div>
+                                </div>
+                                
+                                <!-- Seçilen kullanıcılar listesi -->
+                                <div class="mt-3" id="selectedUsersContainer">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <h6 class="mb-0 text-muted">
+                                            <i class="fas fa-users me-2"></i>
+                                            Seçilen Kullanıcılar (<span id="selectedUsersCount">0</span>)
+                                        </h6>
+                                        <button type="button" 
+                                                class="btn btn-outline-danger btn-sm d-none" 
+                                                id="clearAllUsersBtn"
+                                                onclick="clearAllSelectedUsers()">
+                                            <i class="fas fa-trash me-1"></i>
+                                            Tümünü Temizle
+                                        </button>
+                                    </div>
+                                    <div id="selectedUsersList" class="row g-2">
+                                        <!-- Seçili kullanıcı kartları buraya eklenecek -->
+                                    </div>
+                                    <div class="text-center py-3 text-muted" id="noUsersSelected">
+                                        <i class="fas fa-user-plus fa-2x mb-2"></i>
+                                        <p class="mb-0">Henüz kullanıcı seçilmedi</p>
+                                        <small>Yukarıdaki arama kutusunu kullanarak kullanıcı ekleyin</small>
+                                    </div>
+                                </div>
+                                
+                                <!-- Hidden inputs for form submission -->
+                                <div id="hiddenUserInputs">
+                                    <!-- Selected user IDs will be added here dynamically -->
+                                </div>
+                            </div>
+                            
+                            <span asp-validation-for="AssignedToId" class="text-danger"></span>
+                            <div class="form-text">
+                <i class="fas fa-info-circle me-1"></i>
+                Kullanıcı adı, isim veya email ile arama yapabilirsiniz. Birden fazla kullanıcı seçebilirsiniz.
+                            </div>
+                        </div>
+
+                        <!-- Öncelik -->
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="Priority" class="form-label fw-bold">
+                                <i class="fas fa-exclamation-circle me-2 text-primary"></i>
+                                Öncelik Seviyesi
+                            </label>
+                            <select asp-for="Priority" class="form-select" id="priority">
+                                @foreach (var priority in Model.PriorityOptions)
+                                {
+                                    <option value="@priority.Value" selected="@(priority.Value == "2")">
+                                        @priority.Text
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="Priority" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <!-- Tahmini Süre -->
+                    <div class="mb-4">
+                        <label asp-for="EstimatedDuration" class="form-label fw-bold">
+                            <i class="fas fa-clock me-2 text-primary"></i>
+                            Tahmini Süre (Saat)
+                        </label>
+                        <div class="input-group">
+                            <input asp-for="EstimatedDuration" type="number" class="form-control" 
+                                   min="1" max="720" placeholder="Örn: 8">
+                            <span class="input-group-text">saat</span>
+                        </div>
+                        <span asp-validation-for="EstimatedDuration" class="text-danger"></span>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Talebin tamamlanması için gereken tahmini süre (opsiyonel)
+                        </div>
+                    </div>
+
+                    <!-- Dinamik Kullanıcı Arama (Gizli) -->
+                    <div id="dynamicUserSearch" class="mb-4" style="display: none;">
+                        <label class="form-label fw-bold">
+                            <i class="fas fa-search me-2 text-primary"></i>
+                            Kullanıcı Ara
+                        </label>
+                        <input type="text" id="userSearchInput" class="form-control" 
+                               placeholder="Kullanıcı adı veya tam ad yazın...">
+                        <div id="userSearchResults" class="list-group mt-2"></div>
+                        <div class="form-text">
+                            <i class="fas fa-keyboard me-1"></i>
+                            En az 2 karakter yazarak arama yapabilirsiniz
+                        </div>
+                    </div>
+
+
+
+                    <!-- Butonlar -->
+                    <div class="d-flex justify-content-between">
+                        <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Geri Dön
+                        </a>
+                        <button type="submit" class="btn btn-success btn-lg" id="submitBtn">
+                            <i class="fas fa-paper-plane me-2"></i>
+                            Talep Oluştur
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            let searchTimeout;
+            let selectedUsers = []; // Array to store multiple selected users
+
+            console.log('🚀 Page loaded, initializing Instagram-style multi-user search');
+            
+            // Test if input exists
+            const $input = $('#userSearchInput');
+            console.log('📝 Search input found:', $input.length > 0);
+            
+            if ($input.length === 0) {
+                console.error('❌ userSearchInput not found!');
+                return;
+            }
+            
+            // Initialize UI
+            updateSelectedUsersDisplay();
+
+            // Instagram benzeri dinamik arama sistemi
+
+            // Kullanıcı arama - Instagram benzeri dinamik sistem
+            $('#userSearchInput').on('input', function() {
+                const searchTerm = $(this).val().trim();
+                console.log('🔍 Input event triggered:', searchTerm);
+                
+                clearTimeout(searchTimeout);
+                
+                if (searchTerm.length < 2) {
+                    $('#userSearchResults').addClass('d-none');
+                    console.log('❌ Search term too short');
+                    return;
+                }
+
+                // Show loading state
+                $('#searchIcon').addClass('d-none');
+                $('#searchSpinner').removeClass('d-none');
+
+                searchTimeout = setTimeout(function() {
+                    console.log('⏰ Performing search after timeout');
+                    performUserSearch(searchTerm);
+                }, 300);
+            });
+
+            // Function definitions
+            function performUserSearch(searchTerm) {
+                console.log('🔍 Searching for:', searchTerm);
+                
+                const url = '@Url.Action("SearchUsers", "UserManagement")';
+                console.log('🌐 AJAX URL:', url);
+                
+                $.ajax({
+                    url: url,
+                    type: 'GET',
+                    data: { term: searchTerm },
+                    success: function(response) {
+                        console.log('✅ Search response:', response);
+                        
+                        // Hide loading state
+                        $('#searchIcon').removeClass('d-none');
+                        $('#searchSpinner').addClass('d-none');
+                        
+                        if (response.success && response.users) {
+                            displaySearchResults(response.users, searchTerm);
+                        } else {
+                            showSearchError(response.message || 'Arama sırasında hata oluştu');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('❌ Search error:', {
+                            xhr: xhr,
+                            status: status,
+                            error: error,
+                            responseText: xhr.responseText
+                        });
+                        
+                        // Hide loading state
+                        $('#searchIcon').removeClass('d-none');
+                        $('#searchSpinner').addClass('d-none');
+                        
+                        showSearchError('Arama sırasında hata oluştu: ' + error);
+                    }
+                });
+            }
+
+            function displaySearchResults(users, searchTerm) {
+                console.log('📋 Displaying results:', users.length, 'users found');
+                const $container = $('#searchResultsContainer');
+                            
+                            if (users.length === 0) {
+                    $container.html(`
+                        <div class="text-center py-3 text-muted">
+                            <i class="fas fa-search fa-2x mb-2"></i>
+                            <p class="mb-0">Arama sonucu bulunamadı</p>
+                            <small>"${searchTerm}" için sonuç yok</small>
+                        </div>
+                    `);
+                            } else {
+                    let resultsHtml = `
+                        <div class="small text-muted mb-2">
+                            <i class="fas fa-info-circle me-1"></i>
+                            ${users.length} kullanıcı bulundu
+                        </div>
+                    `;
+                    
+                    users.forEach(function(user, index) {
+                        console.log(`👤 User ${index + 1}:`, user);
+                                    resultsHtml += `
+                            <div class="user-search-item p-2 border rounded mb-1" 
+                                 data-user-id="${user.id}"
+                                 style="cursor: pointer;"
+                                 onclick="addUserToSelection('${user.id}', '${escapeHtml(user.fullName)}', '${escapeHtml(user.email)}', '${user.role}', '${user.avatar}', '${user.userName}')">
+                                <div class="d-flex align-items-center">
+                                    <div class="user-avatar-sm me-3 bg-primary text-white">
+                                        ${user.avatar}
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="fw-bold">${user.fullName}</div>
+                                        <div class="small text-muted">${user.email}</div>
+                                        <div class="small">
+                                            <span class="badge bg-light text-dark">${user.userName}</span>
+                                            <span class="badge bg-info ms-1">${user.role}</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-end">
+                                        <small class="text-muted">${user.lastLoginDate}</small>
+                                    </div>
+                                                </div>
+                                            </div>
+                                    `;
+                                });
+                    
+                    $container.html(resultsHtml);
+                }
+                
+                $('#userSearchResults').removeClass('d-none');
+                console.log('✅ Search results displayed');
+            }
+
+            function showSearchError(message) {
+                $('#searchResultsContainer').html(`
+                    <div class="text-center py-3 text-danger">
+                        <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                        <p class="mb-0">${message}</p>
+                    </div>
+                `);
+                $('#userSearchResults').removeClass('d-none');
+            }
+
+            function escapeHtml(text) {
+                return text.replace(/'/g, "\\'").replace(/"/g, '\\"');
+            }
+
+            // Global function to select user
+            window.addUserToSelection = function(userId, fullName, email, role, avatar, userName) {
+                // Kullanıcı zaten seçili mi kontrol et
+                if (selectedUsers.find(u => u.id === userId)) {
+                    showAlert('warning', `${fullName} zaten seçilmiş.`);
+                    return;
+                }
+                
+                const user = {
+                    id: userId,
+                    fullName: fullName,
+                    email: email,
+                    role: role,
+                    avatar: avatar,
+                    userName: userName || fullName
+                };
+                
+                selectedUsers.push(user);
+                updateSelectedUsersDisplay();
+                
+                // Arama sonuçlarını gizle ve input'u temizle
+                $('#userSearchResults').addClass('d-none');
+                $('#userSearchInput').val('');
+                
+                showAlert('success', `Kullanıcı eklendi: ${fullName}`);
+                console.log('✅ User added to selection:', fullName, '- Total users:', selectedUsers.length);
+            };
+
+            window.removeUserFromSelection = function(userId) {
+                const userIndex = selectedUsers.findIndex(u => u.id === userId);
+                if (userIndex > -1) {
+                    const removedUser = selectedUsers.splice(userIndex, 1)[0];
+                    updateSelectedUsersDisplay();
+                    showAlert('info', `Kullanıcı kaldırıldı: ${removedUser.fullName}`);
+                    console.log('🗑️ User removed from selection:', removedUser.fullName);
+                }
+            };
+
+            window.clearAllSelectedUsers = function() {
+                if (selectedUsers.length === 0) return;
+                
+                if (confirm(`${selectedUsers.length} kullanıcının seçimini kaldırmak istediğinizden emin misiniz?`)) {
+                    selectedUsers = [];
+                    updateSelectedUsersDisplay();
+                    showAlert('info', 'Tüm kullanıcı seçimleri temizlendi');
+                    console.log('🗑️ All selected users cleared');
+                }
+            };
+
+            function updateSelectedUsersDisplay() {
+                const $container = $('#selectedUsersList');
+                const $noUsersMsg = $('#noUsersSelected');
+                const $clearAllBtn = $('#clearAllUsersBtn');
+                const $countSpan = $('#selectedUsersCount');
+                const $hiddenInputs = $('#hiddenUserInputs');
+                
+                // Kullanıcı sayısını güncelle
+                $countSpan.text(selectedUsers.length);
+                
+                if (selectedUsers.length === 0) {
+                    $container.empty();
+                    $noUsersMsg.removeClass('d-none');
+                    $clearAllBtn.addClass('d-none');
+                    $hiddenInputs.empty();
+                } else {
+                    $noUsersMsg.addClass('d-none');
+                    $clearAllBtn.removeClass('d-none');
+                    
+                    // Kullanıcı kartlarını oluştur
+                    let cardsHtml = '';
+                    selectedUsers.forEach(function(user, index) {
+                        cardsHtml += `
+                            <div class="col-md-6">
+                                <div class="card border-primary shadow-sm">
+                                    <div class="card-body p-2">
+                                        <div class="d-flex align-items-center">
+                                            <div class="user-avatar-sm me-2 bg-primary text-white">
+                                                ${user.avatar}
+                                            </div>
+                                            <div class="flex-grow-1 min-width-0">
+                                                <div class="fw-bold text-truncate">${user.fullName}</div>
+                                                <small class="text-muted text-truncate d-block">${user.email}</small>
+                                                <span class="badge bg-info">${user.role}</span>
+                                            </div>
+                                            <button type="button" 
+                                                    class="btn btn-outline-danger btn-sm ms-2" 
+                                                    onclick="removeUserFromSelection('${user.id}')"
+                                                    title="Kullanıcıyı kaldır">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    
+                    $container.html(cardsHtml);
+                    
+                    // Hidden input'ları oluştur - şu an için sadece ilk kullanıcıyı AssignedToId olarak gönder
+                    let hiddenInputsHtml = '';
+                    
+                    // Çoklu kullanıcı ID'lerini array olarak gönder (gelecekte kullanılabilir)
+                    selectedUsers.forEach(function(user, index) {
+                        hiddenInputsHtml += `<input type="hidden" name="SelectedUserIds[${index}]" value="${user.id}">`;
+                    });
+                    
+                    // Şu an için backend'e uyumluluk: İlk seçili kullanıcıyı AssignedToId olarak gönder
+                    hiddenInputsHtml += `<input type="hidden" name="AssignedToId" value="${selectedUsers[0].id}">`;
+                    
+                    $hiddenInputs.html(hiddenInputsHtml);
+                }
+                
+                console.log('🔄 Selected users display updated:', selectedUsers.length, 'users');
+            }
+
+            // Click outside to hide results
+            $(document).on('click', function(e) {
+                if (!$(e.target).closest('#dynamicUserSearch').length) {
+                    $('#userSearchResults').addClass('d-none');
+                }
+            });
+
+            // Form validation
+            $('#createRequestForm').on('submit', function(e) {
+                let isValid = true;
+                
+                // Başlık kontrolü
+                if ($('#Title').val().trim().length < 5) {
+                    showAlert('danger', 'Başlık en az 5 karakter olmalıdır.');
+                    isValid = false;
+                }
+                
+                // Mesaj kontrolü
+                if ($('#Message').val().trim().length < 10) {
+                    showAlert('danger', 'Mesaj en az 10 karakter olmalıdır.');
+                    isValid = false;
+                }
+                
+                // Kullanıcı seçimi kontrolü
+                if (selectedUsers.length === 0) {
+                    showAlert('danger', 'Lütfen en az bir kullanıcı seçin.');
+                    isValid = false;
+                }
+                
+                if (!isValid) {
+                    e.preventDefault();
+                    return false;
+                }
+                
+                // Loading state
+                const $submitBtn = $('#submitBtn');
+                $submitBtn.prop('disabled', true);
+                $submitBtn.html('<i class="fas fa-spinner fa-spin me-2"></i>Oluşturuluyor...');
+            });
+
+            // Karakter sayacı
+            $('#Title').on('input', function() {
+                const remaining = 200 - $(this).val().length;
+                const color = remaining < 20 ? 'text-danger' : remaining < 50 ? 'text-warning' : 'text-muted';
+                $('#titleCharCount').removeClass('text-danger text-warning text-muted').addClass(color)
+                    .html(`<i class="fas fa-keyboard me-1"></i>Kalan karakter: ${remaining}`);
+            });
+
+            $('#Message').on('input', function() {
+                const remaining = 2000 - $(this).val().length;
+                const color = remaining < 100 ? 'text-danger' : remaining < 300 ? 'text-warning' : 'text-muted';
+                $('#messageCharCount').removeClass('text-danger text-warning text-muted').addClass(color)
+                    .html(`<i class="fas fa-keyboard me-1"></i>Kalan karakter: ${remaining}`);
+            });
+            
+            // Sayfa yüklendiğinde karakter sayısını göster
+            $('#Title').trigger('input');
+            $('#Message').trigger('input');
+        });
+
+        // Alert fonksiyonu
+        function showAlert(type, message) {
+            const alertHtml = `
+                <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
+                     style="top: 80px; right: 20px; z-index: 9999; min-width: 300px;" role="alert">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            $('body').append(alertHtml);
+            
+            setTimeout(function() {
+                $('.alert').alert('close');
+            }, 4000);
+        }
+    </script>
+}
+
+@section Styles {
+    <style>
+        /* Temel kart ve form stilleri */
+        .card {
+            border-radius: 12px;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: #28a745;
+            box-shadow: 0 0 0 0.05rem rgba(40, 167, 69, 0.1);
+        }
+        
+        /* Selectlist benzersiz stiller */
+        .form-select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23333' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m1 6 7 7 7-7'/%3e%3c/svg%3e");
+            background-position: right 0.75rem center;
+            background-size: 16px 12px;
+            background-repeat: no-repeat;
+            padding-right: 2.5rem;
+            border: 1px solid #ced4da;
+            transition: all 0.15s ease-in-out;
+            z-index: 1000;
+        }
+        
+        .form-select:hover {
+            border-color: #adb5bd;
+            background-color: #f8f9fa;
+        }
+        
+        .form-select option {
+            padding: 8px 12px;
+            color: #495057;
+        }
+        
+        .form-select option:hover {
+            background-color: #e9ecef !important;
+        }
+        
+        /* Dropdown menüler için z-index */
+        .dropdown-menu {
+            z-index: 99999 !important;
+        }
+        
+        .dropdown-menu.show {
+            z-index: 99999 !important;
+        }
+        
+        /* Kullanıcı arama stilleri */
+        .user-search-item {
+            cursor: pointer;
+            transition: all 0.15s ease;
+            overflow: hidden;
+            word-wrap: break-word;
+        }
+
+        .user-search-item:hover {
+            background-color: #f8f9fa !important;
+            border-color: #007bff !important;
+            transform: translateY(-0.25px);
+            box-shadow: 0 1px 2px rgba(0,123,255,0.08) !important;
+        }
+
+        .user-avatar-sm {
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .user-avatar-lg {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 18px;
+            font-weight: bold;
+            background-color: #007bff;
+            color: white;
+        }
+
+        mark {
+            background-color: #ffeb3b;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+
+        #userSearchResults {
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            z-index: 99999 !important;
+            max-width: 380px;
+            width: 100%;
+            position: absolute;
+        }
+
+        .border-primary {
+            border-color: #0d6efd !important;
+        }
+        
+        /* Çoklu kullanıcı seçimi stilleri */
+        .min-width-0 {
+            min-width: 0;
+        }
+        
+        .text-truncate {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        #selectedUsersContainer .card {
+            transition: all 0.2s ease;
+        }
+        
+        #selectedUsersContainer .card:hover {
+            transform: translateY(-0.25px);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+        }
+        
+        #selectedUsersCount {
+            font-weight: bold;
+            color: #0d6efd;
+        }
+        
+        #clearAllUsersBtn {
+            transition: all 0.2s ease;
+        }
+        
+        #clearAllUsersBtn:hover {
+            transform: scale(1.005);
+        }
+        
+        /* Seçili kullanıcı kartları için animasyon */
+        #selectedUsersList .col-md-6 {
+            animation: fadeInUp 0.3s ease;
+        }
+        
+        @@keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+}
+
+    <!-- Form validation scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+
+<style>
+    .card {
+        border-radius: 12px;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        border-color: #28a745;
+        box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+    }
+    
+    .user-search-item {
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .user-search-item:hover {
+        background-color: #f8f9fa !important;
+        border-color: #007bff !important;
+        transform: translateY(-1px);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .user-avatar-sm {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        font-size: 0.875rem;
+    }
+
+    .user-avatar-lg {
+        width: 50px;
+        height: 50px;
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 1.125rem;
+    }
+
+    mark {
+        padding: 1px 3px;
+        border-radius: 3px;
+    }
+    
+    #userSearchResults {
+        border-top: none;
+        border-radius: 0 0 0.375rem 0.375rem;
+    }
+
+    .border-primary {
+        border-color: #007bff !important;
+    }
+    
+    .form-text {
+        font-size: 0.875rem;
+    }
+    
+    .badge {
+        font-size: 0.75rem;
+    }
+</style>

@@ -1,0 +1,169 @@
+@model UserProfileViewModel
+@{
+    ViewData["Title"] = "Profilim";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-user me-2"></i>Kullanıcı Profili
+                    </h6>
+                </div>
+                <div class="card-body">
+                    
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>
+                            @TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @if (TempData["ErrorMessage"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            @TempData["ErrorMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="row">
+                        <!-- Profil Bilgileri -->
+                        <div class="col-lg-8">
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h6 class="m-0 font-weight-bold text-primary">
+                                        <i class="fas fa-info-circle me-2"></i>Profil Bilgileri
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <form asp-action="UpdateProfile" method="post">
+                                        <input type="hidden" asp-for="Id" />
+                                        
+                                        <div class="mb-3">
+                                            <label asp-for="UserName" class="form-label">Kullanıcı Adı</label>
+                                            <input asp-for="UserName" class="form-control" readonly />
+                                            <div class="form-text">Kullanıcı adı değiştirilemez.</div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label asp-for="Email" class="form-label">E-posta Adresi</label>
+                                            <input asp-for="Email" class="form-control" type="email" readonly />
+                                            <div class="form-text">E-posta adresi değiştirilemez.</div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label asp-for="FullName" class="form-label">Ad Soyad</label>
+                                            <input asp-for="FullName" class="form-control" />
+                                            <span asp-validation-for="FullName" class="text-danger"></span>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Kullanıcı Rolü</label>
+                                            <input type="text" class="form-control" value="@Model.UserRole" readonly />
+                                            <div class="form-text">Kullanıcı rolü değiştirilemez.</div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Hesap Durumu</label>
+                                            <div>
+                                                @if (Model.IsActive)
+                                                {
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check me-1"></i>Aktif
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger">
+                                                        <i class="fas fa-ban me-1"></i>Pasif
+                                                    </span>
+                                                }
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Son Giriş Tarihi</label>
+                                            <input type="text" class="form-control" 
+                                                   value="@(Model.LastLoginDate?.ToString("dd.MM.yyyy HH:mm") ?? "Henüz giriş yapılmamış")" readonly />
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label">Hesap Oluşturma Tarihi</label>
+                                            <input type="text" class="form-control" 
+                                                   value="@Model.CreatedAt.ToString("dd.MM.yyyy HH:mm")" readonly />
+                                        </div>
+
+                                        <div class="d-flex gap-2">
+                                            <button type="submit" class="btn btn-primary">
+                                                <i class="fas fa-save me-2"></i>Profili Güncelle
+                                            </button>
+                                            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-secondary">
+                                                <i class="fas fa-arrow-left me-2"></i>Ana Sayfaya Dön
+                                            </a>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hızlı İşlemler -->
+                        <div class="col-lg-4">
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h6 class="m-0 font-weight-bold text-primary">
+                                        <i class="fas fa-tools me-2"></i>Hızlı İşlemler
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-grid gap-2">
+                                        <a asp-action="ChangePassword" class="btn btn-warning">
+                                            <i class="fas fa-key me-2"></i>Şifre Değiştir
+                                        </a>
+                                        
+                                        <a asp-controller="Request" asp-action="Index" class="btn btn-info">
+                                            <i class="fas fa-list me-2"></i>Taleplerim
+                                        </a>
+                                        
+                                        <a asp-controller="Notification" asp-action="Index" class="btn btn-primary">
+                                            <i class="fas fa-bell me-2"></i>Bildirimlerim
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Hesap İstatistikleri -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="m-0 font-weight-bold text-primary">
+                                        <i class="fas fa-chart-bar me-2"></i>Hesap İstatistikleri
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-12 mb-3">
+                                            <div class="text-primary">
+                                                <i class="fas fa-calendar fa-2x mb-2"></i>
+                                                <h5>@((DateTime.Now - Model.CreatedAt).Days)</h5>
+                                                <small>Gün üyelik</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

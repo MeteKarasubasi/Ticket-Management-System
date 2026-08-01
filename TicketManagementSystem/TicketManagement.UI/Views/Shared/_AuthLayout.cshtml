@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] ?? "Talep Yönetim Sistemi"</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Modern Auth Styles -->
+    <style>
+        /* ========================================
+           🎨 MODERN AUTH LAYOUT - CSS Variables Import
+           ========================================= */
+        :root {
+            /* Color Palette */
+            --color-honeydew: #eff8e2;
+            --color-timberwolf: #cecfc7;
+            --color-indigo: #440381;
+            --color-white: #ffffff;
+            --color-russian-violet: #23022e;
+            
+            /* HSL Values */
+            --hsl-honeydew: 85, 61%, 93%;
+            --hsl-timberwolf: 67, 8%, 80%;
+            --hsl-indigo: 271, 95%, 26%;
+            --hsl-russian-violet: 285, 92%, 9%;
+            
+            /* Theme Colors */
+            --primary-color: var(--color-indigo);
+            --secondary-color: var(--color-timberwolf);
+            --accent-color: var(--color-honeydew);
+            --background-color: var(--color-white);
+            --dark-color: var(--color-russian-violet);
+            
+            /* Gradients */
+            --gradient-primary: linear-gradient(135deg, var(--color-indigo) 0%, var(--color-russian-violet) 100%);
+            --gradient-light: linear-gradient(135deg, var(--color-honeydew) 0%, var(--color-white) 100%);
+            --gradient-background: linear-gradient(135deg, var(--color-honeydew) 0%, rgba(207, 207, 199, 0.3) 100%);
+            
+            /* Shadows */
+            --shadow-sm: 0 2px 4px rgba(68, 3, 129, 0.08);
+            --shadow-md: 0 4px 12px rgba(68, 3, 129, 0.15);
+            --shadow-lg: 0 8px 25px rgba(68, 3, 129, 0.2);
+            --shadow-xl: 0 12px 35px rgba(68, 3, 129, 0.25);
+            
+            /* Border Radius */
+            --border-radius-sm: 8px;
+            --border-radius-md: 12px;
+            --border-radius-lg: 16px;
+            --border-radius-xl: 24px;
+            
+            /* Spacing */
+            --spacing-xs: 0.5rem;
+            --spacing-sm: 1rem;
+            --spacing-md: 1.5rem;
+            --spacing-lg: 2rem;
+            --spacing-xl: 3rem;
+            
+            /* Typography */
+            --font-family-primary: 'Segoe UI', 'Inter', 'system-ui', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-size-xs: 0.75rem;
+            --font-size-sm: 0.875rem;
+            --font-size-base: 1rem;
+            --font-size-lg: 1.125rem;
+            --font-size-xl: 1.25rem;
+            --font-size-2xl: 1.5rem;
+        }
+        
+        /* ========================================
+           🎨 MODERN AUTH LAYOUT
+           ========================================= */
+        
+        body {
+            background: var(--gradient-background);
+            background-attachment: fixed;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-family-primary);
+            padding: var(--spacing-md);
+            margin: 0;
+        }
+        
+        /* Animated Background Pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 25% 25%, hsla(var(--hsl-indigo), 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, hsla(var(--hsl-honeydew), 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 50% 50%, hsla(var(--hsl-timberwolf), 0.05) 0%, transparent 70%);
+            animation: backgroundFloat 20s ease-in-out infinite;
+            z-index: -1;
+        }
+        
+        @@keyframes backgroundFloat {
+            0%, 100% { 
+                background-position: 25% 25%, 75% 75%, 50% 50%;
+            }
+            50% { 
+                background-position: 75% 25%, 25% 75%, 50% 20%;
+            }
+        }
+        
+        /* Modern Card Design */
+        .card {
+            border: none;
+            border-radius: var(--border-radius-xl);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: var(--shadow-xl);
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: slideUp 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .card-header {
+            background: var(--gradient-primary) !important;
+            border: none;
+            padding: var(--spacing-xl) var(--spacing-lg) var(--spacing-lg);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: shimmer 3s ease-in-out infinite;
+        }
+        
+        @@keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .card-header h1,
+        .card-header h2,
+        .card-header .card-title {
+            color: white;
+            font-weight: 700;
+            font-size: var(--font-size-2xl);
+            margin: 0;
+            position: relative;
+            z-index: 2;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .card-header p {
+            color: rgba(255, 255, 255, 0.9);
+            margin: var(--spacing-xs) 0 0;
+            font-size: var(--font-size-sm);
+            position: relative;
+            z-index: 2;
+        }
+        
+        .card-body {
+            padding: var(--spacing-xl) var(--spacing-lg);
+        }
+        
+        /* Form Enhancements */
+        .form-floating {
+            position: relative;
+            margin-bottom: var(--spacing-lg);
+        }
+        
+        .form-floating > .form-control {
+            border: 2px solid hsla(var(--hsl-timberwolf), 0.4);
+            border-radius: var(--border-radius-md);
+            padding: 1rem 1rem;
+            font-size: var(--font-size-base);
+            font-weight: 500;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .form-floating > .form-control:focus {
+            border-color: var(--primary-color);
+            background: var(--background-color);
+            box-shadow: 0 0 0 0.25rem hsla(var(--hsl-indigo), 0.15), var(--shadow-md);
+            transform: translateY(-2px);
+            outline: none;
+        }
+        
+        .form-floating > label {
+            color: hsla(var(--hsl-russian-violet), 0.7);
+            font-weight: 500;
+            font-size: var(--font-size-sm);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .form-floating > .form-control:focus ~ label,
+        .form-floating > .form-control:not(:placeholder-shown) ~ label {
+            color: var(--primary-color);
+            font-weight: 600;
+            transform: scale(0.85) translateY(-0.6rem) translateX(0.15rem);
+        }
+        
+        /* Modern Button */
+        .btn-primary {
+            background: var(--gradient-primary);
+            border: none;
+            border-radius: var(--border-radius-md);
+            padding: 1rem 2rem;
+            font-weight: 700;
+            font-size: var(--font-size-base);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            width: 100%;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            color: white;
+        }
+        
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-xl);
+            background: linear-gradient(135deg, #5a0a96 0%, var(--color-russian-violet) 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover::before {
+            left: 100%;
+        }
+        
+        .btn-primary:active {
+            transform: translateY(-1px);
+            transition: transform 0.1s;
+        }
+        
+        .btn-primary:focus {
+            box-shadow: 0 0 0 0.25rem hsla(var(--hsl-indigo), 0.25);
+            outline: none;
+        }
+        
+        /* Remember Me Checkbox */
+        .form-check {
+            margin: var(--spacing-lg) 0;
+        }
+        
+        .form-check-input[type="checkbox"] {
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid var(--color-timberwolf);
+            border-radius: var(--border-radius-sm);
+            background-color: rgba(255, 255, 255, 0.9);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .form-check-input[type="checkbox"]:checked {
+            background: var(--gradient-primary);
+            border-color: var(--primary-color);
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='white'%3e%3cpath fill-rule='evenodd' d='M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z' clip-rule='evenodd'/%3e%3c/svg%3e");
+        }
+        
+        .form-check-input[type="checkbox"]:focus {
+            box-shadow: 0 0 0 0.25rem hsla(var(--hsl-indigo), 0.25);
+            outline: none;
+        }
+        
+        .form-check-label {
+            color: var(--dark-color);
+            font-weight: 500;
+            font-size: var(--font-size-sm);
+            cursor: pointer;
+            margin-left: var(--spacing-xs);
+        }
+        
+        /* Alert Styles */
+        .alert {
+            border: none;
+            border-radius: var(--border-radius-md);
+            padding: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+            font-weight: 500;
+            box-shadow: var(--shadow-sm);
+            border-left: 4px solid;
+        }
+        
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.1);
+            color: #7f1d1d;
+            border-left-color: #ef4444;
+        }
+        
+        .alert-success {
+            background: rgba(16, 185, 129, 0.1);
+            color: #065f46;
+            border-left-color: #10b981;
+        }
+        
+        /* Links */
+        a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        a:hover {
+            color: var(--color-russian-violet);
+            text-decoration: underline;
+        }
+        
+        .text-sm {
+            font-size: var(--font-size-sm);
+            color: hsla(var(--hsl-russian-violet), 0.7);
+        }
+        
+        /* Loading State */
+        .btn-loading {
+            position: relative;
+            pointer-events: none;
+            color: transparent !important;
+        }
+        
+        .btn-loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            margin-left: -10px;
+            margin-top: -10px;
+            border: 2px solid transparent;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @@keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Entry Animation */
+        @@keyframes slideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(50px) scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        /* Responsive Design */
+        @@media (max-width: 576px) {
+            body {
+                padding: var(--spacing-sm);
+            }
+            
+            .card {
+                border-radius: var(--border-radius-lg);
+                max-width: 100%;
+            }
+            
+            .card-header,
+            .card-body {
+                padding: var(--spacing-lg) var(--spacing-md);
+            }
+            
+            .card-header h1,
+            .card-header h2,
+            .card-header .card-title {
+                font-size: var(--font-size-xl);
+            }
+            
+            .btn-primary {
+                padding: 0.875rem 1.5rem;
+                font-size: var(--font-size-sm);
+            }
+            
+            .form-floating > .form-control {
+                font-size: 16px; /* iOS zoom engelleme */
+            }
+        }
+        
+        @@media (max-width: 400px) {
+            .card-header,
+            .card-body {
+                padding: var(--spacing-md);
+            }
+        }
+        
+        /* Reduce Motion Support */
+        @@media (prefers-reduced-motion: reduce) {
+            .card,
+            body::before {
+                animation: none;
+            }
+            
+            .form-floating > .form-control:focus {
+                transform: none;
+            }
+            
+            .btn-primary:hover {
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        @RenderBody()
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- jQuery (ASP.NET validation için) -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    
+    <!-- ASP.NET Validation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+    
+    <!-- Custom Scripts -->
+    <script>
+        // Form submit loading state
+        document.addEventListener('DOMContentLoaded', function() {
+            const forms = document.querySelectorAll('form');
+            forms.forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    if (submitBtn && form.checkValidity()) {
+                        submitBtn.classList.add('btn-loading');
+                        submitBtn.disabled = true;
+                    }
+                });
+            });
+        });
+
+        // Auto-hide alerts after 5 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(alert => {
+                setTimeout(() => {
+                    alert.style.transition = 'opacity 0.5s ease-out';
+                    alert.style.opacity = '0';
+                    setTimeout(() => {
+                        alert.style.display = 'none';
+                    }, 500);
+                }, 5000);
+            });
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

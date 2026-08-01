@@ -1,0 +1,236 @@
+/* ========================================
+   🎯 MODERN Z-INDEX MANAGEMENT SYSTEM
+   ========================================= */
+
+/* Temel Z-Index Değerleri - CSS değişkenlerinden alınır */
+:root {
+    --z-base: 1;
+    --z-cards: 10;
+    --z-forms: 100;
+    --z-dropdown: 1000;
+    --z-sticky: 1020;
+    --z-fixed: 1030;
+    --z-modal-backdrop: 1040;
+    --z-modal: 1050;
+    --z-popover: 1060;
+    --z-tooltip: 1070;
+    --z-toast: 1080;
+}
+
+/* ========================================
+   🧭 NAVBAR & NAVIGATION
+   ========================================= */
+
+/* Sticky Navbar - En üstte kalmalı */
+.navbar {
+    z-index: var(--z-fixed) !important;
+    position: sticky;
+    top: 0;
+}
+
+/* Navbar Dropdown Menüler */
+.navbar .dropdown-menu {
+    z-index: calc(var(--z-fixed) + 10) !important;
+    position: absolute !important;
+}
+
+/* Multi-level Navigation Dropdowns */
+.navbar .dropdown .dropdown-menu {
+    z-index: calc(var(--z-fixed) + 20) !important;
+}
+
+.navbar .dropdown .dropdown .dropdown-menu {
+    z-index: calc(var(--z-fixed) + 30) !important;
+}
+
+/* ========================================
+   📄 MAIN CONTENT AREAS
+   ========================================= */
+
+/* Ana Content Wrapper - Navbar altında */
+.main-content-wrapper {
+    z-index: var(--z-base);
+    position: relative;
+}
+
+/* Main Content Area */
+main, .main-content {
+    z-index: var(--z-base);
+    position: relative;
+}
+
+/* Cards ve Container'lar */
+.card {
+    z-index: var(--z-cards);
+    position: relative;
+}
+
+.card .dropdown-menu {
+    z-index: calc(var(--z-dropdown) + 50) !important;
+}
+
+/* ========================================
+   📝 FORM ELEMENTS
+   ========================================= */
+
+/* Form Kontrollerí - Dropdown'ların altında */
+.form-control, 
+.form-select, 
+.form-floating {
+    z-index: var(--z-forms);
+    position: relative;
+}
+
+/* Form içindeki dropdown'lar */
+.form-group .dropdown-menu,
+.input-group .dropdown-menu {
+    z-index: calc(var(--z-dropdown) + 100) !important;
+}
+
+/* ========================================
+   🎪 INTERACTIVE ELEMENTS
+   ========================================= */
+
+/* Genel Dropdown Menüler */
+.dropdown-menu {
+    z-index: var(--z-dropdown) !important;
+    position: absolute !important;
+}
+
+/* Button Dropdown'ları */
+.btn-group .dropdown-menu,
+.dropdown .dropdown-menu {
+    z-index: calc(var(--z-dropdown) + 10) !important;
+}
+
+/* Tablo içindeki Dropdown Menüler - En yüksek öncelik */
+.table .dropdown-menu,
+table .dropdown-menu,
+.table-responsive .dropdown-menu {
+    z-index: calc(var(--z-dropdown) + 500) !important;
+    position: absolute !important;
+}
+
+/* DataTable içindeki dropdown'lar */
+.dataTables_wrapper .table .dropdown-menu {
+    z-index: calc(var(--z-dropdown) + 600) !important;
+    position: absolute !important;
+}
+
+/* ========================================
+   📊 DATA TABLES & PLUGINS
+   ========================================= */
+
+/* DataTables */
+.dataTables_wrapper {
+    z-index: var(--z-cards);
+    position: relative;
+}
+
+.dataTables_wrapper .dropdown-menu {
+    z-index: calc(var(--z-dropdown) + 200) !important;
+}
+
+/* Select2 Plugin */
+.select2-dropdown {
+    z-index: calc(var(--z-dropdown) + 100) !important;
+}
+
+.select2-container--open .select2-dropdown {
+    z-index: calc(var(--z-dropdown) + 150) !important;
+}
+
+/* ========================================
+   🪟 MODALS & OVERLAYS
+   ========================================= */
+
+/* Modal Backdrop */
+.modal-backdrop {
+    z-index: var(--z-modal-backdrop) !important;
+}
+
+/* Modal Dialog */
+.modal {
+    z-index: var(--z-modal) !important;
+}
+
+/* Modal içindeki dropdown'lar */
+.modal .dropdown-menu {
+    z-index: calc(var(--z-modal) + 50) !important;
+}
+
+/* ========================================
+   💬 TOOLTIPS & POPOVERS
+   ========================================= */
+
+/* Tooltip'ler */
+.tooltip {
+    z-index: var(--z-tooltip) !important;
+}
+
+/* Popover'lar */
+.popover {
+    z-index: var(--z-popover) !important;
+}
+
+/* ========================================
+   🔔 NOTIFICATIONS & ALERTS
+   ========================================= */
+
+/* Toast Bildirimleri */
+.toast,
+.toast-container {
+    z-index: var(--z-toast) !important;
+}
+
+/* Alert Mesajları */
+.alert {
+    z-index: var(--z-cards);
+    position: relative;
+}
+
+/* ========================================
+   🛠️ UTILITY CLASSES
+   ========================================= */
+
+/* Debug ve Emergency Z-Index */
+.z-index-max {
+    z-index: 9999 !important;
+    position: relative;
+}
+
+.z-index-high {
+    z-index: calc(var(--z-dropdown) + 500) !important;
+    position: relative;
+}
+
+.z-index-low {
+    z-index: var(--z-base) !important;
+    position: relative;
+}
+
+/* Sticky Elements */
+.sticky-top {
+    z-index: var(--z-sticky) !important;
+}
+
+/* Fixed Position Elements */
+.fixed-top {
+    z-index: var(--z-fixed) !important;
+}
+
+.fixed-bottom {
+    z-index: var(--z-fixed) !important;
+}
+
+/* ========================================
+   📱 RESPONSIVE OVERRIDES
+   ========================================= */
+
+@media (max-width: 991px) {
+    /* Mobile navbar dropdown'ları için özel z-index */
+    .navbar-collapse .dropdown-menu {
+        z-index: calc(var(--z-fixed) + 5) !important;
+        position: relative !important;
+    }
+}

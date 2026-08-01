@@ -1,0 +1,226 @@
+@using TicketManagement.UI.Controllers
+@model CreateUserViewModel
+@{
+    ViewData["Title"] = "Yeni Kullanıcı";
+}
+
+<div class="row">
+    <div class="col-lg-8 offset-lg-2">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-user-plus me-2"></i>Yeni Kullanıcı Oluştur
+                </h6>
+            </div>
+            <div class="card-body">
+                <form asp-action="Create" method="post">
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="row">
+                        <!-- Kullanıcı Adı -->
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="UserName" class="form-label">
+                                <i class="fas fa-user me-1"></i>Kullanıcı Adı <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="UserName" class="form-control" placeholder="Kullanıcı adını girin" />
+                            <span asp-validation-for="UserName" class="text-danger"></span>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Email" class="form-label">
+                                <i class="fas fa-envelope me-1"></i>Email <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="Email" class="form-control" type="email" placeholder="email@example.com" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Ad Soyad -->
+                        <div class="col-md-8 mb-3">
+                            <label asp-for="FullName" class="form-label">
+                                <i class="fas fa-id-card me-1"></i>Ad Soyad <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="FullName" class="form-control" placeholder="Ad ve soyadını girin" />
+                            <span asp-validation-for="FullName" class="text-danger"></span>
+                        </div>
+
+                        <!-- Telefon -->
+                        <div class="col-md-4 mb-3">
+                            <label asp-for="PhoneNumber" class="form-label">
+                                <i class="fas fa-phone me-1"></i>Telefon
+                            </label>
+                            <input asp-for="PhoneNumber" class="form-control" type="tel" placeholder="0555 123 45 67" />
+                            <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Şifre -->
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Password" class="form-label">
+                                <i class="fas fa-lock me-1"></i>Şifre <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="Password" class="form-control" type="password" placeholder="Şifresini girin" />
+                            <span asp-validation-for="Password" class="text-danger"></span>
+                            <div class="form-text">
+                                <i class="fas fa-info-circle me-1"></i>En az 6 karakter olmalıdır
+                            </div>
+                        </div>
+
+                        <!-- Şifre Tekrar -->
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="ConfirmPassword" class="form-label">
+                                <i class="fas fa-lock me-1"></i>Şifre Tekrarı <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="ConfirmPassword" class="form-control" type="password" placeholder="Şifreyi tekrar girin" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <!-- Rol Seçimi -->
+                    <div class="mb-4">
+                        <label asp-for="SelectedRole" class="form-label">
+                            <i class="fas fa-user-tag me-1"></i>Rol <span class="text-danger">*</span>
+                        </label>
+                        <select asp-for="SelectedRole" asp-items="Model.AvailableRoles" class="form-select">
+                            <option value="">-- Rol Seçin --</option>
+                        </select>
+                        <span asp-validation-for="SelectedRole" class="text-danger"></span>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle me-1"></i>
+                            <strong>Admin:</strong> Tüm yetkilere sahip |
+                            <strong>Yetkili:</strong> Talep oluşturma ve yönetim |
+                            <strong>Standard:</strong> Sadece görüntüleme
+                        </div>
+                    </div>
+
+                    <!-- İşlem Butonları -->
+                    <div class="row">
+                        <div class="col-12">
+                            <hr>
+                            <div class="d-flex justify-content-between">
+                                <a href="@Url.Action("Index")" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left me-1"></i>Geri
+                                </a>
+                                <div>
+                                    <button type="reset" class="btn btn-outline-secondary me-2">
+                                        <i class="fas fa-eraser me-1"></i>Temizle
+                                    </button>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-1"></i>Kullanıcı Oluştur
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Yardım Kartı -->
+        <div class="card border-left-info shadow mt-4">
+            <div class="card-body">
+                <div class="d-flex">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-info-circle fa-2x text-info"></i>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6 class="text-info">Kullanıcı Oluşturma Bilgileri</h6>
+                        <ul class="small mb-0">
+                            <li><strong>Admin:</strong> Sistem yönetici yetkilerine sahiptir. Kullanıcı ekleme/silme, tüm talepleri görüntüleme</li>
+                            <li><strong>Yetkili:</strong> Talep oluşturabilir, atayabilir, statü değiştirebilir</li>
+                            <li><strong>Standard:</strong> Sadece kendi taleplerini görüntüleyebilir</li>
+                            <li>Kullanıcı adı ve email adresi benzersiz olmalıdır</li>
+                            <li>Şifre en az 6 karakter içermelidir</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function() {
+    // Form validation
+    $('form').on('submit', function() {
+        const $submitBtn = $('button[type="submit"]');
+        $submitBtn.prop('disabled', true);
+        $submitBtn.html('<span class="spinner-border spinner-border-sm me-2" role="status"></span>Oluşturuluyor...');
+        
+        setTimeout(function() {
+            $submitBtn.prop('disabled', false);
+            $submitBtn.html('<i class="fas fa-save me-1"></i>Kullanıcı Oluştur');
+        }, 5000);
+    });
+
+    // Password strength indicator
+    $('#Password').on('keyup', function() {
+        const password = $(this).val();
+        let strength = 0;
+        let message = '';
+        let className = '';
+
+        if (password.length >= 6) strength++;
+        if (password.match(/[a-z]/)) strength++;
+        if (password.match(/[A-Z]/)) strength++;
+        if (password.match(/[0-9]/)) strength++;
+
+        switch (strength) {
+            case 0:
+            case 1:
+                message = 'Zayıf';
+                className = 'text-danger';
+                break;
+            case 2:
+                message = 'Orta';
+                className = 'text-warning';
+                break;
+            case 3:
+            case 4:
+                message = 'Güçlü';
+                className = 'text-success';
+                break;
+        }
+
+        const strengthHtml = password.length > 0 ? 
+            `<small class="${className}">Şifre gücü: ${message}</small>` : '';
+        
+        $('#Password').siblings('.form-text').html(strengthHtml || 
+            '<i class="fas fa-info-circle me-1"></i>En az 6 karakter olmalıdır');
+    });
+
+    // Phone number formatting
+    $('#PhoneNumber').on('input', function() {
+        let value = $(this).val().replace(/\D/g, '');
+        if (value.length > 0) {
+            value = value.replace(/^(\d{4})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
+        }
+        $(this).val(value);
+    });
+});
+</script>
+
+<style>
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+
+.form-control:focus {
+    border-color: #4e73df;
+    box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+}
+
+.card {
+    border: none;
+}
+
+.required::after {
+    content: " *";
+    color: red;
+}
+</style>
+}

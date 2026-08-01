@@ -1,0 +1,435 @@
+@using TicketManagement.UI.Controllers
+@model List<UserViewModel>
+@{
+    ViewData["Title"] = "Kullanıcı Yönetimi";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 text-dark">
+        <i class="fas fa-users me-2 text-primary"></i>Kullanıcı Yönetimi
+    </h1>
+    <div class="btn-group">
+        <a href="@Url.Action("Create")" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>Yeni Kullanıcı
+        </a>
+        <button type="button" class="btn btn-outline-secondary" onclick="refreshUserList()">
+            <i class="fas fa-sync-alt me-1"></i>Yenile
+        </button>
+        <button type="button" class="btn btn-outline-info" onclick="runDiagnostics()">
+            <i class="fas fa-bug me-1"></i>Tanılama
+        </button>
+    </div>
+</div>
+
+<!-- İstatistikler -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Toplam Kullanıcı
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Aktif Kullanıcı
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(u => u.User.IsActive)</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-check fa-2x text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Admin Sayısı
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(u => u.User.UserRole == "Admin")</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-shield fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Yetkili Sayısı
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count(u => u.User.UserRole == "Yetkili")</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-tie fa-2x text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Kullanıcı Tablosu -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-table me-2"></i>Kullanıcı Listesi
+        </h6>
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered" id="userTable" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th>Avatar</th>
+                            <th>Kullanıcı Bilgileri</th>
+                            <th>Roller</th>
+                            <th>Durum</th>
+                            <th>Oluşturulma</th>
+                            <th width="150">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var userModel in Model)
+                        {
+                            <tr data-user-id="@userModel.User.Id">
+                                <td class="text-center">
+                                    <div class="user-avatar-large">
+                                        @(userModel.User.FullName.Substring(0, 1).ToUpper())
+                                    </div>
+                                </td>
+                                <td>
+                                    <div>
+                                        <div class="font-weight-bold">@userModel.User.FullName</div>
+                                        <div class="small text-muted">@userModel.User.UserName</div>
+                                        <div class="small text-muted">
+                                            <i class="fas fa-envelope me-1"></i>@userModel.User.Email
+                                        </div>
+                                        @if (!string.IsNullOrEmpty(userModel.User.PhoneNumber))
+                                        {
+                                            <div class="small text-muted">
+                                                <i class="fas fa-phone me-1"></i>@userModel.User.PhoneNumber
+                                            </div>
+                                        }
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (userModel.Roles.Any())
+                                    {
+                                        @foreach (var role in userModel.Roles)
+                                        {
+                                            @switch (role)
+                                            {
+                                                case "Admin":
+                                                    <span class="badge bg-danger me-1">@role</span>
+                                                    break;
+                                                case "Yetkili":
+                                                    <span class="badge bg-warning me-1">@role</span>
+                                                    break;
+                                                default:
+                                                    <span class="badge bg-secondary me-1">@role</span>
+                                                    break;
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Rol atanmamış</span>
+                                    }
+                                </td>
+                                <td class="text-center">
+                                    @if (userModel.User.IsActive)
+                                    {
+                                        <span class="badge bg-success">Aktif</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">Pasif</span>
+                                    }
+                                </td>
+                                <td class="small">
+                                    @userModel.User.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a href="@Url.Action("Details", new { id = userModel.User.Id })" 
+                                           class="btn btn-sm btn-outline-info" title="Detaylar">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="@Url.Action("Edit", new { id = userModel.User.Id })" 
+                                           class="btn btn-sm btn-outline-primary" title="Düzenle">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <button type="button" 
+                                                class="btn btn-sm @(userModel.User.IsActive ? "btn-outline-warning" : "btn-outline-success")" 
+                                                onclick="toggleUserStatus('@userModel.User.Id')" 
+                                                title="@(userModel.User.IsActive ? "Pasif Yap" : "Aktif Yap")">
+                                            <i class="fas fa-@(userModel.User.IsActive ? "pause" : "play")"></i>
+                                        </button>
+                                        <button type="button" 
+                                                class="btn btn-sm btn-outline-danger" 
+                                                onclick="deleteUser('@userModel.User.Id', '@userModel.User.FullName')" 
+                                                title="Sil">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-4">
+                <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                <div class="text-muted">Henüz kullanıcı bulunmamaktadır.</div>
+                <a href="@Url.Action("Create")" class="btn btn-primary mt-3">
+                    <i class="fas fa-plus me-1"></i>İlk Kullanıcıyı Ekle
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function() {
+    $('#userTable').DataTable({
+        "pageLength": 25,
+        "language": {
+            "url": "//cdn.datatables.net/plug-ins/1.11.5/i18n/Turkish.json"
+        },
+        "order": [[ 4, "desc" ]], // Son oluşturulan önce
+        "columnDefs": [
+            { "orderable": false, "targets": [0, 5] } // Avatar ve işlemler sıralanamaz
+        ]
+    });
+});
+
+// Kullanıcı listesini yenile
+function refreshUserList() {
+    if (!confirm('Kullanıcı listesini yeniden yüklemek istediğinizden emin misiniz?')) {
+        return;
+    }
+    
+    const form = $('<form method="post" action="@Url.Action("RefreshUserList")"></form>');
+    form.append('<input name="__RequestVerificationToken" value="' + $('input[name="__RequestVerificationToken"]').val() + '" />');
+    $('body').append(form);
+    form.submit();
+}
+
+// Diagnostik kontrolü çalıştır
+function runDiagnostics() {
+    $('#diagnosticsModal').modal('show');
+    $('#diagnosticsContent').html('<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Kontrol ediliyor...</div>');
+    
+    $.get('@Url.Action("DiagnosticCheck")', function(data) {
+        let html = '<div class="row">';
+        html += '<div class="col-md-6">';
+        html += '<h6><i class="fas fa-database me-1"></i>Veritabanı İstatistikleri</h6>';
+        html += '<ul class="list-unstyled">';
+        html += '<li><strong>Toplam Kullanıcı:</strong> ' + data.TotalUsersInDb + '</li>';
+        html += '<li><strong>Aktif Kullanıcı:</strong> ' + data.ActiveUsers + '</li>';
+        html += '<li><strong>Pasif Kullanıcı:</strong> ' + data.InactiveUsers + '</li>';
+        html += '</ul>';
+        html += '</div>';
+        html += '<div class="col-md-6">';
+        html += '<h6><i class="fas fa-user-tag me-1"></i>Rol Dağılımı</h6>';
+        html += '<ul class="list-unstyled">';
+        html += '<li><strong>Admin:</strong> ' + data.AdminUsers + '</li>';
+        html += '<li><strong>Yetkili:</strong> ' + data.YetkiliUsers + '</li>';
+        html += '<li><strong>Standard:</strong> ' + data.StandardUsers + '</li>';
+        html += '<li><strong>Rol Atanmış:</strong> ' + data.UsersWithRoles + '</li>';
+        html += '</ul>';
+        html += '</div>';
+        html += '</div>';
+        
+        if (data.AllUsers && data.AllUsers.length > 0) {
+            html += '<hr><h6><i class="fas fa-list me-1"></i>Tüm Kullanıcılar</h6>';
+            html += '<div class="table-responsive">';
+            html += '<table class="table table-sm">';
+            html += '<thead><tr><th>Kullanıcı Adı</th><th>Tam Ad</th><th>Email</th><th>Rol</th><th>Durum</th><th>Oluşturulma</th></tr></thead>';
+            html += '<tbody>';
+            data.AllUsers.forEach(function(user) {
+                html += '<tr>';
+                html += '<td>' + user.UserName + '</td>';
+                html += '<td>' + user.FullName + '</td>';
+                html += '<td>' + user.Email + '</td>';
+                html += '<td>' + user.UserRole + '</td>';
+                html += '<td>' + (user.IsActive ? '<span class="badge bg-success">Aktif</span>' : '<span class="badge bg-danger">Pasif</span>') + '</td>';
+                html += '<td>' + new Date(user.CreatedAt).toLocaleDateString('tr-TR') + '</td>';
+                html += '</tr>';
+            });
+            html += '</tbody></table>';
+            html += '</div>';
+        } else {
+            html += '<div class="alert alert-warning"><i class="fas fa-exclamation-triangle me-1"></i>Veritabanında hiç kullanıcı bulunamadı!</div>';
+        }
+        
+        $('#diagnosticsContent').html(html);
+    }).fail(function(xhr) {
+        $('#diagnosticsContent').html('<div class="alert alert-danger"><i class="fas fa-exclamation-circle me-1"></i>Diagnostik kontrolü başarısız: ' + xhr.responseText + '</div>');
+    });
+}
+
+// Kullanıcı durumu değiştir
+function toggleUserStatus(userId) {
+    if (!confirm('Kullanıcının durumunu değiştirmek istediğinizden emin misiniz?')) {
+        return;
+    }
+
+    $.ajax({
+        url: '@Url.Action("ToggleStatus")',
+        type: 'POST',
+        data: { id: userId },
+        headers: {
+            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+        },
+        success: function(response) {
+            if (response.success) {
+                showAlert('success', response.message);
+                setTimeout(function() { location.reload(); }, 1500);
+            } else {
+                showAlert('danger', response.message);
+            }
+        },
+        error: function() {
+            showAlert('danger', 'Beklenmeyen bir hata oluştu!');
+        }
+    });
+}
+
+// Kullanıcı sil
+function deleteUser(userId, userName) {
+    if (!confirm(`"${userName}" kullanıcısını pasif duruma almak istediğinizden emin misiniz?`)) {
+        return;
+    }
+
+    $.ajax({
+        url: '@Url.Action("Delete")',
+        type: 'POST',
+        data: { id: userId },
+        headers: {
+            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+        },
+        success: function(response) {
+            if (response.success) {
+                showAlert('success', response.message);
+                setTimeout(function() { location.reload(); }, 1500);
+            } else {
+                showAlert('danger', response.message);
+            }
+        },
+        error: function() {
+            showAlert('danger', 'Beklenmeyen bir hata oluştu!');
+        }
+    });
+}
+
+// Alert göster
+function showAlert(type, message) {
+    const alertHtml = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    $('.container-fluid').prepend(alertHtml);
+}
+</script>
+}
+
+<!-- Diagnostics Modal -->
+<div class="modal fade" id="diagnosticsModal" tabindex="-1" aria-labelledby="diagnosticsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="diagnosticsModalLabel">
+                    <i class="fas fa-bug me-2"></i>Sistem Tanılaması
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="diagnosticsContent">
+                    <!-- Dinamik içerik buraya yüklenecek -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
+                <button type="button" class="btn btn-primary" onclick="runDiagnostics()">
+                    <i class="fas fa-sync-alt me-1"></i>Yeniden Kontrol Et
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.user-avatar-large {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    background: linear-gradient(45deg, #007bff, #0056b3);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 18px;
+    margin: 0 auto;
+}
+
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+
+.text-xs {
+    font-size: 0.7rem;
+}
+</style>
+
+<!-- Anti-forgery token -->
+@Html.AntiForgeryToken()

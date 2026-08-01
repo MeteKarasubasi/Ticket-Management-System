@@ -1,0 +1,349 @@
+@using TicketManagement.UI.Controllers
+@model UserViewModel
+@{
+    ViewData["Title"] = "Kullanıcı Detayları";
+}
+
+<div class="row">
+    <div class="col-lg-8 offset-lg-2">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-user me-2"></i>Kullanıcı Detayları
+                </h6>
+                <div>
+                    <a href="@Url.Action("Edit", new { id = Model.User.Id })" class="btn btn-sm btn-primary">
+                        <i class="fas fa-edit me-1"></i>Düzenle
+                    </a>
+                    <a href="@Url.Action("Index")" class="btn btn-sm btn-secondary">
+                        <i class="fas fa-list me-1"></i>Liste
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <!-- Kullanıcı Avatar ve Temel Bilgiler -->
+                <div class="row mb-4">
+                    <div class="col-md-3 text-center">
+                        <div class="user-avatar-xl mb-3">
+                            @Model.User.FullName.Substring(0, 1).ToUpper()
+                        </div>
+                        <div class="status-badge-container">
+                            @if (Model.User.IsActive)
+                            {
+                                <span class="badge bg-success">Aktif</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Pasif</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-md-9">
+                        <h4 class="mb-1">@Model.User.FullName</h4>
+                        <p class="text-muted mb-3">@Model.User.UserName</p>
+                        
+                        <div class="row">
+                            <div class="col-sm-6 mb-2">
+                                <div class="detail-item">
+                                    <i class="fas fa-envelope text-primary me-2"></i>
+                                    <strong>Email:</strong>
+                                    <span class="ms-1">@Model.User.Email</span>
+                                </div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(Model.User.PhoneNumber))
+                            {
+                                <div class="col-sm-6 mb-2">
+                                    <div class="detail-item">
+                                        <i class="fas fa-phone text-primary me-2"></i>
+                                        <strong>Telefon:</strong>
+                                        <span class="ms-1">@Model.User.PhoneNumber</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <!-- Detaylı Bilgiler -->
+                <div class="row">
+                    <!-- Rol Bilgileri -->
+                    <div class="col-md-6 mb-4">
+                        <div class="info-section">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-user-tag me-2"></i>Rol ve Yetki Bilgileri
+                            </h6>
+                            
+                            <div class="detail-item mb-2">
+                                <strong>Atanmış Roller:</strong>
+                                <div class="mt-1">
+                                    @if (Model.Roles.Any())
+                                    {
+                                        @foreach (var role in Model.Roles)
+                                        {
+                                            @switch (role)
+                                            {
+                                                case "Admin":
+                                                    <span class="badge bg-danger me-1">
+                                                        <i class="fas fa-crown me-1"></i>@role
+                                                    </span>
+                                                    break;
+                                                case "Yetkili":
+                                                    <span class="badge bg-warning me-1">
+                                                        <i class="fas fa-user-tie me-1"></i>@role
+                                                    </span>
+                                                    break;
+                                                default:
+                                                    <span class="badge bg-secondary me-1">
+                                                        <i class="fas fa-user me-1"></i>@role
+                                                    </span>
+                                                    break;
+                                            }
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Henüz rol atanmamış</span>
+                                    }
+                                </div>
+                            </div>
+
+                            <div class="detail-item mb-2">
+                                <strong>Birincil Rol:</strong>
+                                <span class="ms-1">
+                                    @if (!string.IsNullOrEmpty(Model.User.UserRole))
+                                    {
+                                        @Model.User.UserRole
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">Tanımlanmamış</span>
+                                    }
+                                </span>
+                            </div>
+
+                            <div class="detail-item">
+                                <strong>Hesap Durumu:</strong>
+                                <span class="ms-1">
+                                    @if (Model.User.IsActive)
+                                    {
+                                        <span class="text-success">
+                                            <i class="fas fa-check-circle me-1"></i>Aktif
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-secondary">
+                                            <i class="fas fa-pause-circle me-1"></i>Pasif
+                                        </span>
+                                    }
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tarih Bilgileri -->
+                    <div class="col-md-6 mb-4">
+                        <div class="info-section">
+                            <h6 class="text-primary mb-3">
+                                <i class="fas fa-calendar me-2"></i>Tarih Bilgileri
+                            </h6>
+                            
+                            <div class="detail-item mb-2">
+                                <strong>Kayıt Tarihi:</strong>
+                                <div class="text-muted small">
+                                    @Model.User.CreatedAt.ToString("dd MMMM yyyy, HH:mm")
+                                </div>
+                            </div>
+
+                            @if (Model.User.LastLoginDate.HasValue)
+                            {
+                                <div class="detail-item mb-2">
+                                    <strong>Son Giriş:</strong>
+                                    <div class="text-muted small">
+                                        @Model.User.LastLoginDate.Value.ToString("dd MMMM yyyy, HH:mm")
+                                    </div>
+                                </div>
+                            }
+
+
+
+                            <div class="detail-item">
+                                <strong>Hesap Yaşı:</strong>
+                                <span class="text-muted">
+                                    @((DateTime.Now - Model.User.CreatedAt).TotalDays.ToString("F0")) gün
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <!-- Güvenlik ve Ek Bilgiler -->
+                <div class="row">
+                    <div class="col-12">
+                        <h6 class="text-primary mb-3">
+                            <i class="fas fa-shield-alt me-2"></i>Güvenlik ve Ek Bilgiler
+                        </h6>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-2">
+                                <div class="detail-item">
+                                    <strong>Kullanıcı ID:</strong>
+                                    <div class="small text-muted font-monospace">@Model.User.Id</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <div class="detail-item">
+                                    <strong>Email Onayı:</strong>
+                                    @if (Model.User.EmailConfirmed)
+                                    {
+                                        <span class="text-success ms-1">
+                                            <i class="fas fa-check-circle me-1"></i>Onaylı
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-warning ms-1">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>Onaylanmamış
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-2">
+                                <div class="detail-item">
+                                    <strong>Telefon Onayı:</strong>
+                                    @if (Model.User.PhoneNumberConfirmed)
+                                    {
+                                        <span class="text-success ms-1">
+                                            <i class="fas fa-check-circle me-1"></i>Onaylı
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted ms-1">
+                                            <i class="fas fa-times-circle me-1"></i>Onaylanmamış
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- İşlem Butonları -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <hr>
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("Index")" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Kullanıcı Listesi
+                            </a>
+                            <div>
+                                <a href="@Url.Action("Edit", new { id = Model.User.Id })" class="btn btn-primary me-2">
+                                    <i class="fas fa-edit me-1"></i>Düzenle
+                                </a>
+                                <button type="button" 
+                                        class="btn @(Model.User.IsActive ? "btn-warning" : "btn-success")" 
+                                        onclick="toggleUserStatus('@Model.User.Id')">
+                                    <i class="fas fa-@(Model.User.IsActive ? "pause" : "play") me-1"></i>
+                                    @(Model.User.IsActive ? "Pasif Yap" : "Aktif Yap")
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+// Kullanıcı durumu değiştir
+function toggleUserStatus(userId) {
+    if (!confirm('Kullanıcının durumunu değiştirmek istediğinizden emin misiniz?')) {
+        return;
+    }
+
+    $.ajax({
+        url: '@Url.Action("ToggleStatus")',
+        type: 'POST',
+        data: { id: userId },
+        headers: {
+            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+        },
+        success: function(response) {
+            if (response.success) {
+                showAlert('success', response.message);
+                setTimeout(function() { location.reload(); }, 1500);
+            } else {
+                showAlert('danger', response.message);
+            }
+        },
+        error: function() {
+            showAlert('danger', 'Beklenmeyen bir hata oluştu!');
+        }
+    });
+}
+
+// Alert göster
+function showAlert(type, message) {
+    const alertHtml = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    $('.container-fluid').prepend(alertHtml);
+}
+</script>
+
+<style>
+.user-avatar-xl {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: linear-gradient(45deg, #007bff, #0056b3);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 48px;
+    margin: 0 auto;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.detail-item {
+    margin-bottom: 0.75rem;
+}
+
+.detail-item strong {
+    color: #495057;
+    min-width: 120px;
+    display: inline-block;
+}
+
+.info-section {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 0.5rem;
+    height: 100%;
+}
+
+.status-badge-container {
+    text-align: center;
+}
+
+.font-monospace {
+    font-family: 'Courier New', monospace !important;
+    font-size: 0.85em;
+}
+</style>
+
+<!-- Anti-forgery token -->
+@Html.AntiForgeryToken()
+}

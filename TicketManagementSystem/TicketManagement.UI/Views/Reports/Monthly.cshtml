@@ -1,0 +1,271 @@
+@model MonthlyReportViewModel
+@{
+    ViewData["Title"] = $"{Model.Year} - {Model.MonthName} Aylık Raporu";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 text-dark">
+        <i class="fas fa-calendar-alt me-2 text-primary"></i>@Model.MonthName @Model.Year - Aylık Rapor
+    </h1>
+    <div class="btn-group">
+        <a href="@Url.Action("Index")" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Ana Rapor
+        </a>
+        <a href="@Url.Action("ExportToExcel", new { reportType = "monthly", year = Model.Year, month = Model.Month })" class="btn btn-outline-success">
+            <i class="fas fa-file-excel me-1"></i>Excel İndir
+        </a>
+    </div>
+</div>
+
+<!-- Ay Seçici -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <form method="get" asp-action="Monthly">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">Yıl</label>
+                            <select name="year" class="form-select" onchange="this.form.submit()">
+                                @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 5; y--)
+                                {
+                                    <option value="@y" selected="@(y == Model.Year)">@y</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Ay</label>
+                            <select name="month" class="form-select" onchange="this.form.submit()">
+                                @for (int m = 1; m <= 12; m++)
+                                {
+                                    var monthName = new DateTime(2023, m, 1).ToString("MMMM", new System.Globalization.CultureInfo("tr-TR"));
+                                    <option value="@m" selected="@(m == Model.Month)">@monthName</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Aylık İstatistikler -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Toplam Talep
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.TotalRequests</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-tasks fa-2x text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Tamamlanan
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.CompletedRequests</div>
+                        <div class="small text-success">
+                            @if (Model.TotalRequests > 0)
+                            {
+                                <span>@((Model.CompletedRequests * 100 / Model.TotalRequests).ToString("F1"))% tamamlanma</span>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-check-circle fa-2x text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Bekleyen
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.PendingRequests</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-clock fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card border-left-danger shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                            İptal Edilen
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.CancelledRequests</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-times-circle fa-2x text-danger"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Günlük Dağılım Grafiği -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-chart-bar me-2"></i>Günlük Talep Dağılımı - @Model.MonthName @Model.Year
+                </h6>
+            </div>
+            <div class="card-body">
+                @if (Model.DailyDistribution.Any())
+                {
+                    <div class="chart-area">
+                        <canvas id="dailyChart"></canvas>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-info-circle fa-3x text-muted mb-3"></i>
+                        <p class="text-muted">Bu ay için veri bulunmamaktadır.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+$(document).ready(function() {
+    @if (Model.DailyDistribution.Any())
+    {
+        <text>loadDailyChart();</text>
+    }
+});
+
+@if (Model.DailyDistribution.Any())
+{
+    <text>
+    // Günlük dağılım grafiği
+    function loadDailyChart() {
+        try {
+            var ctx = document.getElementById('dailyChart').getContext('2d');
+            var dailyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [@Html.Raw(string.Join(",", Model.DailyDistribution.Select(d => $"'{d.Date.Day}'")))],
+                    datasets: [{
+                        label: 'Günlük Talep Sayısı',
+                        data: [@string.Join(",", Model.DailyDistribution.Select(d => d.Count))],
+                        backgroundColor: 'rgba(54, 162, 235, 0.3)',
+                        borderColor: 'rgba(54, 162, 235, 1)',
+                        borderWidth: 1,
+                        hoverBackgroundColor: 'rgba(54, 162, 235, 0.6)',
+                        hoverBorderColor: 'rgba(54, 162, 235, 1)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Gün'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        title: {
+                            display: true,
+                            text: '@Model.MonthName @Model.Year - Günlük Talep Dağılımı'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(context) {
+                                    return context[0].label + '. gün';
+                                },
+                                label: function(context) {
+                                    return context.parsed.y + ' talep';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        } catch (error) {
+            console.error('Daily chart loading error:', error);
+            $('#dailyChart').parent().html('<div class="text-center py-4"><i class="fas fa-exclamation-triangle text-warning"></i><br>Grafik yüklenirken hata oluştu</div>');
+        }
+    }
+    </text>
+}
+</script>
+}
+
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+
+.border-left-danger {
+    border-left: 0.25rem solid #e74a3b !important;
+}
+
+.text-xs {
+    font-size: 0.7rem;
+}
+
+.chart-area {
+    position: relative;
+    height: 300px;
+}
+</style>

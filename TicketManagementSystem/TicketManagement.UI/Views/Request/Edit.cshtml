@@ -1,0 +1,266 @@
+@model TicketManagement.UI.Controllers.EditRequestViewModel
+@{
+    ViewData["Title"] = "Talep Düzenle - Talep Yönetim Sistemi";
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-6">
+        <div class="card shadow">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">
+                    <i class="fas fa-edit me-2"></i>
+                    Talep Düzenle
+                </h4>
+                <p class="mb-0 opacity-75">Talep #@Model.RequestId bilgilerini güncelleyin</p>
+            </div>
+            <div class="card-body p-4">
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Hata!</strong> Lütfen aşağıdaki alanları kontrol edin.
+                    </div>
+                }
+
+                <form method="post" asp-action="Edit" id="editRequestForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="RequestId" />
+                    
+                    <!-- Başlık -->
+                    <div class="mb-4">
+                        <label asp-for="Title" class="form-label fw-bold">
+                            <i class="fas fa-heading me-2 text-primary"></i>
+                            Talep Başlığı <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="Title" class="form-control form-control-lg" 
+                               placeholder="Talep başlığını güncelleyin..."
+                               maxlength="200" required>
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Kısa ve açıklayıcı bir başlık yazın (maksimum 200 karakter)
+                        </div>
+                        <div id="titleCharCount" class="form-text text-muted"></div>
+                    </div>
+
+                    <!-- Mesaj -->
+                    <div class="mb-4">
+                        <label asp-for="Message" class="form-label fw-bold">
+                            <i class="fas fa-comment-alt me-2 text-primary"></i>
+                            Talep Detayları <span class="text-danger">*</span>
+                        </label>
+                        <textarea asp-for="Message" class="form-control" rows="5" 
+                                  placeholder="Talep detaylarını güncelleyin..."
+                                  maxlength="2000" required></textarea>
+                        <span asp-validation-for="Message" class="text-danger"></span>
+                        <div class="form-text">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Talep detaylarını net bir şekilde açıklayın (maksimum 2000 karakter)
+                        </div>
+                        <div id="messageCharCount" class="form-text text-muted"></div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Atanacak Kişi -->
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="AssignedToId" class="form-label fw-bold">
+                                <i class="fas fa-user-tag me-2 text-primary"></i>
+                                Atanan Kişi <span class="text-danger">*</span>
+                            </label>
+                            <select asp-for="AssignedToId" class="form-select" required>
+                                <option value="">-- Kullanıcı Seçin --</option>
+                                @foreach (var user in Model.AssignableUsers)
+                                {
+                                    <option value="@user.Value" selected="@(user.Value == Model.AssignedToId)">@user.Text</option>
+                                }
+                            </select>
+                            <span asp-validation-for="AssignedToId" class="text-danger"></span>
+                        </div>
+
+                        <!-- Öncelik -->
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="Priority" class="form-label fw-bold">
+                                <i class="fas fa-exclamation-circle me-2 text-primary"></i>
+                                Öncelik Seviyesi
+                            </label>
+                            <select asp-for="Priority" class="form-select">
+                                @foreach (var priority in Model.PriorityOptions)
+                                {
+                                    <option value="@priority.Value" selected="@(priority.Value == Model.Priority.ToString())">
+                                        @priority.Text
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="Priority" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <!-- Tahmini Süre -->
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="EstimatedDuration" class="form-label fw-bold">
+                                <i class="fas fa-clock me-2 text-primary"></i>
+                                Tahmini Süre (Saat)
+                            </label>
+                            <input asp-for="EstimatedDuration" type="number" class="form-control" 
+                                   placeholder="Örn: 8, 24, 48..." min="1" max="168">
+                            <span asp-validation-for="EstimatedDuration" class="text-danger"></span>
+                            <div class="form-text">
+                                <i class="fas fa-info-circle me-1"></i>
+                                İsteğe bağlı. Tahmini tamamlanma süresi (1-168 saat)
+                            </div>
+                        </div>
+
+                        <!-- Durum -->
+                        <div class="col-md-6 mb-4">
+                            <label asp-for="Status" class="form-label fw-bold">
+                                <i class="fas fa-tasks me-2 text-primary"></i>
+                                Durum
+                            </label>
+                            <select asp-for="Status" class="form-select">
+                                @foreach (var status in Model.StatusOptions)
+                                {
+                                    <option value="@status.Value" selected="@(status.Value == Model.Status)">
+                                        @status.Text
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="Status" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <!-- Uyarı -->
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Dikkat:</strong> Bu değişiklikler talep sahibine bildirilecek ve işlem geçmişine kaydedilecektir.
+                    </div>
+
+                    <!-- Butonlar -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <button type="submit" class="btn btn-warning btn-lg w-100" id="updateBtn">
+                                <i class="fas fa-save me-2"></i>Değişiklikleri Kaydet
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <a href="@Url.Action("Details", new { id = Model.RequestId })" class="btn btn-outline-secondary btn-lg w-100">
+                                <i class="fas fa-times me-2"></i>İptal Et
+                            </a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/3.2.12/jquery.validate.unobtrusive.min.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            
+            // Karakter sayacı
+            $('#Title').on('input', function() {
+                const remaining = 200 - $(this).val().length;
+                const color = remaining < 20 ? 'text-danger' : remaining < 50 ? 'text-warning' : 'text-muted';
+                $('#titleCharCount').removeClass('text-danger text-warning text-muted').addClass(color)
+                    .html(`<i class="fas fa-keyboard me-1"></i>Kalan karakter: ${remaining}`);
+            });
+
+            $('#Message').on('input', function() {
+                const remaining = 2000 - $(this).val().length;
+                const color = remaining < 100 ? 'text-danger' : remaining < 300 ? 'text-warning' : 'text-muted';
+                $('#messageCharCount').removeClass('text-danger text-warning text-muted').addClass(color)
+                    .html(`<i class="fas fa-keyboard me-1"></i>Kalan karakter: ${remaining}`);
+            });
+            
+            // Sayfa yüklendiğinde karakter sayısını göster
+            $('#Title').trigger('input');
+            $('#Message').trigger('input');
+
+            // Form validation
+            $('#editRequestForm').on('submit', function(e) {
+                let isValid = true;
+                
+                // Başlık kontrolü
+                if ($('#Title').val().trim().length < 5) {
+                    showAlert('danger', 'Başlık en az 5 karakter olmalıdır.');
+                    isValid = false;
+                }
+                
+                // Mesaj kontrolü
+                if ($('#Message').val().trim().length < 10) {
+                    showAlert('danger', 'Mesaj en az 10 karakter olmalıdır.');
+                    isValid = false;
+                }
+                
+                // Kullanıcı seçimi kontrolü
+                if (!$('#AssignedToId').val()) {
+                    showAlert('danger', 'Lütfen bir kullanıcı seçin.');
+                    isValid = false;
+                }
+                
+                if (!isValid) {
+                    e.preventDefault();
+                    return false;
+                }
+                
+                // Loading state
+                const $updateBtn = $('#updateBtn');
+                $updateBtn.prop('disabled', true);
+                $updateBtn.html('<i class="fas fa-spinner fa-spin me-2"></i>Güncelleniyor...');
+            });
+        });
+
+        // Alert fonksiyonu
+        function showAlert(type, message) {
+            const alertHtml = `
+                <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
+                     style="top: 80px; right: 20px; z-index: 9999; min-width: 300px;" role="alert">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            $('body').append(alertHtml);
+            
+            setTimeout(function() {
+                $('.alert').alert('close');
+            }, 4000);
+        }
+    </script>
+}
+
+<style>
+    .form-control:focus, .form-select:focus {
+        border-color: #ffc107;
+        box-shadow: 0 0 0 0.2rem rgba(255, 193, 7, 0.25);
+    }
+    
+    .btn-warning {
+        color: #212529;
+        font-weight: 600;
+    }
+    
+    .btn-warning:hover {
+        background-color: #ffcd39;
+        border-color: #ffc720;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .card {
+        border-radius: 15px;
+        border: none;
+    }
+    
+    .card-header {
+        border-radius: 15px 15px 0 0 !important;
+    }
+    
+    .alert {
+        border-radius: 10px;
+    }
+</style>

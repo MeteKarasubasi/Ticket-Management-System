@@ -1,0 +1,296 @@
+@model List<RoleViewModel>
+@{
+    ViewData["Title"] = "Rol Yönetimi";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 text-dark">
+        <i class="fas fa-user-tag me-2 text-primary"></i>Rol Yönetimi
+    </h1>
+    <a href="@Url.Action("Create")" class="btn btn-primary">
+        <i class="fas fa-plus me-1"></i>Yeni Rol
+    </a>
+</div>
+
+<!-- İstatistikler -->
+<div class="row mb-4">
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Toplam Rol
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">@Model.Count</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-user-tag fa-2x text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Sistem Rolleri
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(r => r.Role.Name == "Admin" || r.Role.Name == "Yetkili" || r.Role.Name == "Standard")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-shield-alt fa-2x text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-md-6 mb-4">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Özel Roller
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">
+                            @Model.Count(r => r.Role.Name != "Admin" && r.Role.Name != "Yetkili" && r.Role.Name != "Standard")
+                        </div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-star fa-2x text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Roller Tablosu -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-table me-2"></i>Roller Listesi
+        </h6>
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered" id="roleTable" width="100%" cellspacing="0">
+                    <thead>
+                        <tr>
+                            <th>Rol Adı</th>
+                            <th>Kullanıcı Sayısı</th>
+                            <th>Kullanıcılar</th>
+                            <th>Tür</th>
+                            <th width="150">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var roleModel in Model)
+                        {
+                            <tr data-role-id="@roleModel.Role.Id">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="role-icon me-3">
+                                            @if (roleModel.Role.Name == "Admin")
+                                            {
+                                                <i class="fas fa-crown text-warning"></i>
+                                            }
+                                            else if (roleModel.Role.Name == "Yetkili")
+                                            {
+                                                <i class="fas fa-user-shield text-primary"></i>
+                                            }
+                                            else if (roleModel.Role.Name == "Standard")
+                                            {
+                                                <i class="fas fa-user text-secondary"></i>
+                                            }
+                                            else
+                                            {
+                                                <i class="fas fa-star text-info"></i>
+                                            }
+                                        </div>
+                                        <div>
+                                            <div class="font-weight-bold">@roleModel.Role.Name</div>
+                                            <div class="small text-muted">ID: @roleModel.Role.Id</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-@(roleModel.UserCount > 0 ? "primary" : "secondary")">
+                                        @roleModel.UserCount kullanıcı
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (roleModel.Users.Any())
+                                    {
+                                        <div class="d-flex flex-wrap">
+                                            @foreach (var user in roleModel.Users)
+                                            {
+                                                <span class="badge bg-light text-dark me-1 mb-1">
+                                                    <i class="fas fa-user me-1"></i>@user.FullName
+                                                </span>
+                                            }
+                                            @if (roleModel.UserCount > 5)
+                                            {
+                                                <span class="badge bg-secondary">
+                                                    +@(roleModel.UserCount - 5) daha
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">
+                                            <i class="fas fa-minus"></i> Kullanıcı yok
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (roleModel.Role.Name == "Admin" || roleModel.Role.Name == "Yetkili" || roleModel.Role.Name == "Standard")
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-shield-alt me-1"></i>Sistem Rolü
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-info">
+                                            <i class="fas fa-star me-1"></i>Özel Rol
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a href="@Url.Action("Edit", new { id = roleModel.Role.Id })" 
+                                           class="btn btn-sm btn-outline-primary" title="Düzenle">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        @if (roleModel.Role.Name != "Admin" && roleModel.Role.Name != "Yetkili" && roleModel.Role.Name != "Standard")
+                                        {
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-outline-danger" 
+                                                    onclick="deleteRole('@roleModel.Role.Id', '@roleModel.Role.Name')" 
+                                                    title="Sil">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-outline-secondary" 
+                                                    title="Sistem rolü silinemez"
+                                                    disabled>
+                                                <i class="fas fa-lock"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-4">
+                <i class="fas fa-user-tag fa-3x text-muted mb-3"></i>
+                <div class="text-muted">Henüz rol bulunmamaktadır.</div>
+                <a href="@Url.Action("Create")" class="btn btn-primary mt-3">
+                    <i class="fas fa-plus me-1"></i>İlk Rolü Ekle
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+$(document).ready(function() {
+    $('#roleTable').DataTable({
+        "pageLength": 25,
+        "language": {
+            "url": "//cdn.datatables.net/plug-ins/1.11.5/i18n/Turkish.json"
+        },
+        "order": [[ 0, "asc" ]], // Rol adına göre sırala
+        "columnDefs": [
+            { "orderable": false, "targets": [4] } // İşlemler sıralanamaz
+        ]
+    });
+});
+
+// Rol sil
+function deleteRole(roleId, roleName) {
+    if (!confirm(`"${roleName}" rolünü silmek istediğinizden emin misiniz?\n\nBu işlem geri alınamaz!`)) {
+        return;
+    }
+
+    $.ajax({
+        url: '@Url.Action("Delete")',
+        type: 'POST',
+        data: { id: roleId },
+        headers: {
+            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+        },
+        success: function(response) {
+            if (response.success) {
+                showAlert('success', response.message);
+                setTimeout(function() { location.reload(); }, 1500);
+            } else {
+                showAlert('danger', response.message);
+            }
+        },
+        error: function() {
+            showAlert('danger', 'Beklenmeyen bir hata oluştu!');
+        }
+    });
+}
+
+// Alert göster
+function showAlert(type, message) {
+    const alertHtml = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    $('.container-fluid').prepend(alertHtml);
+}
+</script>
+}
+
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+
+.text-xs {
+    font-size: 0.7rem;
+}
+
+.role-icon {
+    width: 40px;
+    text-align: center;
+    font-size: 1.25rem;
+}
+</style>
+
+<!-- Anti-forgery token -->
+@Html.AntiForgeryToken()

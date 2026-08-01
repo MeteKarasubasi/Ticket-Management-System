@@ -1,0 +1,1690 @@
+@model TicketManagement.UI.Controllers.RequestDetailsViewModel
+@{
+    ViewData["Title"] = $"Talep #{Model.Request.Id} - {Model.Request.Title}";
+}
+
+<!-- Print Header (only visible when printing) -->
+<div class="print-header d-none d-print-block">
+    <div class="print-title">TALEBİP YÖNETİM SİSTEMİ</div>
+    <div class="print-subtitle">Talep Detay Raporu - #@Model.Request.RequestId</div>
+    <div class="text-end small">Yazdırma Tarihi: @DateTime.Now.ToString("dd.MM.yyyy HH:mm")</div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Ana İçerik -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-white border-bottom">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h4 class="mb-1">
+                            <span class="badge bg-light text-dark me-2">#@Model.Request.Id</span>
+                            @Model.Request.Title
+                        </h4>
+                        <div class="d-flex align-items-center gap-3">
+                            @switch (Model.Request.Status)
+                            {
+                                case "Bekliyor":
+                                    <span class="badge bg-warning fs-6"><i class="fas fa-clock me-1"></i>Bekliyor</span>
+                                    break;
+                                case "Onaylandi":
+                                    <span class="badge bg-primary fs-6"><i class="fas fa-check me-1"></i>Onaylandı</span>
+                                    break;
+                                case "IslemeAlindi":
+                                    <span class="badge bg-info fs-6"><i class="fas fa-cogs me-1"></i>İşlemde</span>
+                                    break;
+                                case "Bitti":
+                                    <span class="badge bg-success fs-6"><i class="fas fa-check-circle me-1"></i>Tamamlandı</span>
+                                    break;
+                                case "Iptal":
+                                    <span class="badge bg-danger fs-6"><i class="fas fa-times me-1"></i>İptal Edildi</span>
+                                    break;
+                            }
+                            
+                            @switch (Model.Request.Priority)
+                            {
+                                case 4: // Kritik
+                                    <span class="badge bg-danger"><i class="fas fa-exclamation-triangle me-1"></i>Kritik</span>
+                                    break;
+                                case 3: // Yüksek
+                                    <span class="badge bg-warning text-dark"><i class="fas fa-arrow-up me-1"></i>Yüksek</span>
+                                    break;
+                                case 2: // Normal
+                                    <span class="badge bg-info"><i class="fas fa-minus me-1"></i>Normal</span>
+                                    break;
+                                case 1: // Düşük
+                                    <span class="badge bg-secondary"><i class="fas fa-arrow-down me-1"></i>Düşük</span>
+                                    break;
+                            }
+                        </div>
+                    </div>
+                    
+                    @if (Model.CanChangeStatus && Model.Request.Status != "Bitti" && Model.Request.Status != "Iptal")
+                    {
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown">
+                                <i class="fas fa-edit me-1"></i>Durum Değiştir
+                            </button>
+                            <ul class="dropdown-menu">
+                                @if (Model.Request.Status == "Bekliyor")
+                                {
+                                    <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@Model.Request.Id', 'Onaylandi')">
+                                        <i class="fas fa-check text-success me-2"></i>Onayla
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@Model.Request.Id', 'Iptal')">
+                                        <i class="fas fa-times text-danger me-2"></i>İptal Et
+                                    </a></li>
+                                }
+                                
+                                @if (Model.Request.Status == "Onaylandi")
+                                {
+                                    <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@Model.Request.Id', 'IslemeAlindi')">
+                                        <i class="fas fa-cogs text-info me-2"></i>İşleme Al
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@Model.Request.Id', 'Iptal')">
+                                        <i class="fas fa-times text-danger me-2"></i>İptal Et
+                                    </a></li>
+                                }
+                                
+                                @if (Model.Request.Status == "IslemeAlindi")
+                                {
+                                    <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@Model.Request.Id', 'Bitti')">
+                                        <i class="fas fa-check-circle text-success me-2"></i>Tamamla
+                                    </a></li>
+                                    <li><a class="dropdown-item" href="javascript:void(0)" onclick="changeStatus('@Model.Request.Id', 'Onaylandi')">
+                                        <i class="fas fa-undo text-warning me-2"></i>Geri Al
+                                    </a></li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <h6 class="text-muted mb-2">
+                        <i class="fas fa-align-left me-1"></i>Talep İçeriği
+                    </h6>
+                    <div class="bg-light rounded p-3">
+                        @Html.Raw(Model.Request.Message.Replace("\n", "<br/>"))
+                    </div>
+                </div>
+                
+                @if (!string.IsNullOrEmpty(Model.Request.CancelReason))
+                {
+                    <div class="alert alert-warning">
+                        <h6 class="alert-heading">
+                            <i class="fas fa-info-circle me-2"></i>İptal Nedeni
+                        </h6>
+                        @Model.Request.CancelReason
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Notlar Bölümü -->
+        @if (Model.CanAddNote)
+        {
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-comments me-2 text-primary"></i>Notlar ve Yorumlar
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Not Ekleme Formu -->
+                    <form id="addNoteForm" class="mb-4">
+                        <div class="form-floating">
+                            <textarea id="noteText" class="form-control" placeholder="Notunuzu buraya yazın..." 
+                                      rows="3" maxlength="1000" required></textarea>
+                            <label for="noteText">
+                                <i class="fas fa-pencil-alt me-1"></i>Yeni Not Ekle
+                            </label>
+                        </div>
+                        <div class="d-flex justify-content-between mt-3">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Not eklediğinizde atanmış kişiye bildirim gönderilir
+                            </small>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-paper-plane me-1"></i>Not Ekle
+                            </button>
+                        </div>
+                    </form>
+
+                    <hr>
+
+                    <!-- Notlar Listesi -->
+                    <div id="notesList">
+                        @if (Model.Notes.Any())
+                        {
+                            @foreach (var note in Model.Notes.OrderByDescending(n => n.CreatedAt))
+                            {
+                                <div class="d-flex mb-3">
+                                    <div class="user-avatar me-3">
+                                        @(note.AddedBy?.FullName?.Substring(0, 1).ToUpper() ?? "?")
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="bg-light rounded p-3">
+                                            <div class="d-flex justify-content-between mb-2">
+                                                <strong>@(note.AddedBy?.FullName ?? "Bilinmiyor")</strong>
+                                                <small class="text-muted">@note.CreatedAt.ToString("dd.MM.yyyy HH:mm")</small>
+                                            </div>
+                                            <p class="mb-0">@Html.Raw(note.NoteText.Replace("\n", "<br/>"))</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="text-center text-muted py-4">
+                                <i class="fas fa-comment-slash fa-2x mb-3"></i>
+                                <p>Henüz not eklenmemiş</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- İşlem Geçmişi -->
+        <div class="card shadow">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2 text-primary"></i>İşlem Geçmişi
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.AuditLogs.Any())
+                {
+                    <div class="timeline">
+                        @foreach (var log in Model.AuditLogs)
+                        {
+                            <div class="timeline-item mb-3">
+                                <div class="d-flex">
+                                    <div class="timeline-marker me-3">
+                                        @switch (log.ActionType)
+                                        {
+                                            case "REQUEST_CREATED":
+                                                <div class="timeline-icon bg-success">
+                                                    <i class="fas fa-plus text-white"></i>
+                                                </div>
+                                                break;
+                                            case "STATUS_CHANGED":
+                                                <div class="timeline-icon bg-primary">
+                                                    <i class="fas fa-exchange-alt text-white"></i>
+                                                </div>
+                                                break;
+                                            case "REQUEST_ASSIGNED":
+                                                <div class="timeline-icon bg-info">
+                                                    <i class="fas fa-user-tag text-white"></i>
+                                                </div>
+                                                break;
+                                            case "REQUEST_CANCELED":
+                                                <div class="timeline-icon bg-danger">
+                                                    <i class="fas fa-times text-white"></i>
+                                                </div>
+                                                break;
+                                            case "REQUEST_UPDATED":
+                                                <div class="timeline-icon bg-warning">
+                                                    <i class="fas fa-edit text-white"></i>
+                                                </div>
+                                                break;
+                                            case "NOTE_ADDED":
+                                                <div class="timeline-icon bg-secondary">
+                                                    <i class="fas fa-comment text-white"></i>
+                                                </div>
+                                                break;
+                                            default:
+                                                <div class="timeline-icon bg-light">
+                                                    <i class="fas fa-circle text-muted"></i>
+                                                </div>
+                                                break;
+                                        }
+                                    </div>
+                                    <div class="flex-grow-1">
+                                        <div class="timeline-content bg-light rounded p-3">
+                                            <div class="d-flex justify-content-between mb-2">
+                                                <strong>@log.Description</strong>
+                                                <small class="text-muted">
+                                                    <i class="fas fa-clock me-1"></i>
+                                                    @log.ActionDate.ToString("dd.MM.yyyy HH:mm")
+                                                </small>
+                                            </div>
+                                            @if (log.User != null)
+                                            {
+                                                <div class="d-flex align-items-center mb-2">
+                                                    <div class="user-avatar-sm me-2">
+                                                        @(log.User.FullName?.Substring(0, 1).ToUpper() ?? "?")
+                                                    </div>
+                                                    <small>
+                                                        <strong>@(log.User.FullName ?? "Bilinmiyor")</strong>
+                                                        <span class="text-muted">(@log.User.UserName)</span>
+                                                    </small>
+                                                </div>
+                                            }
+                                            @if (!string.IsNullOrEmpty(log.OldValue) || !string.IsNullOrEmpty(log.NewValue))
+                                            {
+                                                <div class="row small">
+                                                    @if (!string.IsNullOrEmpty(log.OldValue))
+                                                    {
+                                                        <div class="col-6">
+                                                            <span class="text-muted">Eski değer:</span>
+                                                            <code class="d-block">@log.OldValue</code>
+                                                        </div>
+                                                    }
+                                                    @if (!string.IsNullOrEmpty(log.NewValue))
+                                                    {
+                                                        <div class="col-6">
+                                                            <span class="text-muted">Yeni değer:</span>
+                                                            <code class="d-block">@log.NewValue</code>
+                                                        </div>
+                                                    }
+                                                </div>
+                                            }
+                                            @if (!string.IsNullOrEmpty(log.IpAddress))
+                                            {
+                                                <small class="text-muted d-block mt-2">
+                                                    <i class="fas fa-globe me-1"></i>IP: @log.IpAddress
+                                                </small>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-history fa-2x mb-3"></i>
+                        <p>Henüz işlem geçmişi bulunmuyor.</p>
+                    </div>
+                }
+            </div>
+        </div>
+        
+        <!-- Notlar Sistemi -->
+        <div class="card shadow">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-comments me-2 text-info"></i>Notlar
+                    @if (Model.Notes.Any())
+                    {
+                        <span class="badge bg-info">@Model.Notes.Count()</span>
+                    }
+                </h5>
+                @if (Model.CanAddNote)
+                {
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addNoteModal">
+                        <i class="fas fa-plus me-1"></i>Not Ekle
+                    </button>
+                }
+            </div>
+            <div class="card-body">
+                <div id="notesContainer">
+                    @if (Model.Notes.Any())
+                    {
+                        @foreach (var note in Model.Notes.OrderByDescending(n => n.CreatedAt))
+                        {
+                            <div class="note-item mb-3 p-3 border rounded" data-note-id="@note.NoteId">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center">
+                                        <div class="note-avatar me-2">
+                                            <i class="fas fa-user-circle fa-2x text-muted"></i>
+                                        </div>
+                                        <div>
+                                            <strong class="note-author">@note.AddedBy?.FullName</strong>
+                                            <small class="text-muted d-block">
+                                                <i class="fas fa-clock me-1"></i>
+                                                @note.CreatedAt.ToString("dd.MM.yyyy HH:mm")
+                                                @if (note.UpdatedAt.HasValue)
+                                                {
+                                                    <span class="ms-2">
+                                                        <i class="fas fa-edit me-1"></i>
+                                                        Düzenlendi: @note.UpdatedAt.Value.ToString("dd.MM.yyyy HH:mm")
+                                                    </span>
+                                                }
+                                            </small>
+                                        </div>
+                                    </div>
+                                    <div class="note-actions">
+                                        @if (note.IsPrivate)
+                                        {
+                                            <span class="badge bg-warning me-2">
+                                                <i class="fas fa-lock"></i> Özel
+                                            </span>
+                                        }
+                                        @if (note.AddedById == Model.CurrentUser.Id || User.IsInRole("Admin"))
+                                        {
+                                            <div class="dropdown">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end">
+                                                    @if (note.AddedById == Model.CurrentUser.Id)
+                                                    {
+                                                        <li>
+                                                            <button type="button" class="dropdown-item" onclick="editNote(@note.NoteId)">
+                                                                <i class="fas fa-edit me-2"></i>Düzenle
+                                                            </button>
+                                                        </li>
+                                                    }
+                                                    <li>
+                                                        <button type="button" class="dropdown-item text-danger" onclick="deleteNote(@note.NoteId)">
+                                                            <i class="fas fa-trash me-2"></i>Sil
+                                                        </button>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="note-content">
+                                    <div class="note-text">
+                                        @note.NoteText
+                                    </div>
+                                    <div class="note-type-badge">
+                                        @switch (note.NoteType)
+                                        {
+                                            case "Bilgi":
+                                                <span class="badge bg-info">@note.NoteType</span>
+                                                break;
+                                            case "Uyarı":
+                                                <span class="badge bg-warning">@note.NoteType</span>
+                                                break;
+                                            case "Önemli":
+                                                <span class="badge bg-danger">@note.NoteType</span>
+                                                break;
+                                            default:
+                                                <span class="badge bg-secondary">@note.NoteType</span>
+                                                break;
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted py-4">
+                            <i class="fas fa-comments fa-3x mb-3"></i>
+                            <p class="mb-0">Henüz not eklenmemiş.</p>
+                            @if (Model.CanAddNote)
+                            {
+                                <button type="button" class="btn btn-primary mt-2" data-bs-toggle="modal" data-bs-target="#addNoteModal">
+                                    <i class="fas fa-plus me-1"></i>İlk Notu Ekle
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+        
+        <!-- İşlem Geçmişi -->
+        <div class="card shadow mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history me-2 text-success"></i>İşlem Geçmişi
+                    @if (Model.AuditLogs.Any())
+                    {
+                        <span class="badge bg-success">@Model.AuditLogs.Count()</span>
+                    }
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.AuditLogs.Any())
+                {
+                    <div class="timeline">
+                        @foreach (var log in Model.AuditLogs.OrderByDescending(l => l.ActionDate))
+                        {
+                            <div class="timeline-item mb-4">
+                                <div class="d-flex align-items-start">
+                                    <!-- Durum bazlı ikon -->
+                                    <div class="timeline-icon me-3">
+                                        @{
+                                            var iconClass = "fas fa-circle";
+                                            var iconColor = "text-muted";
+                                            
+                                            switch (log.ActionType)
+                                            {
+                                                case "RequestCreated":
+                                                    iconClass = "fas fa-plus-circle";
+                                                    iconColor = "text-red";
+                                                    break;
+                                                case "StatusChanged":
+                                                    // Yeni duruma göre ikon belirle
+                                                    if (log.NewValue?.Contains("Bekliyor") == true)
+                                                    {
+                                                        iconClass = "fas fa-clock";
+                                                        iconColor = "text-warning";
+                                                    }
+                                                    else if (log.NewValue?.Contains("Onaylandı") == true)
+                                                    {
+                                                        iconClass = "fas fa-check-circle";
+                                                        iconColor = "text-primary";
+                                                    }
+                                                    else if (log.NewValue?.Contains("İşleme Alındı") == true)
+                                                    {
+                                                        iconClass = "fas fa-play-circle";
+                                                        iconColor = "text-info";
+                                                    }
+                                                    else if (log.NewValue?.Contains("Tamamlandı") == true || log.NewValue?.Contains("Bitti") == true)
+                                                    {
+                                                        iconClass = "fas fa-check-double";
+                                                        iconColor = "text-success";
+                                                    }
+                                                    else if (log.NewValue?.Contains("İptal") == true)
+                                                    {
+                                                        iconClass = "fas fa-times-circle";
+                                                        iconColor = "text-danger";
+                                                    }
+                                                    else
+                                                    {
+                                                        iconClass = "fas fa-exchange-alt";
+                                                        iconColor = "text-secondary";
+                                                    }
+                                                    break;
+                                                case "RequestAssigned":
+                                                    iconClass = "fas fa-user-plus";
+                                                    iconColor = "text-primary";
+                                                    break;
+                                                case "RequestUpdated":
+                                                    iconClass = "fas fa-edit";
+                                                    iconColor = "text-info";
+                                                    break;
+                                                case "RequestCanceled":
+                                                    iconClass = "fas fa-times-circle";
+                                                    iconColor = "text-danger";
+                                                    break;
+                                                case "NoteAdded":
+                                                    iconClass = "fas fa-comment-plus";
+                                                    iconColor = "text-success";
+                                                    break;
+                                                default:
+                                                    iconClass = "fas fa-circle";
+                                                    iconColor = "text-muted";
+                                                    break;
+                                            }
+                                        }
+                                        <i class="@iconClass @iconColor fa-lg"></i>
+                                    </div>
+                                    
+                                    <!-- İçerik -->
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between align-items-start mb-1">
+                                            <div>
+                                                <strong class="text-dark">@log.Description</strong>
+                                            </div>
+                                            <small class="text-muted">
+                                                <i class="fas fa-clock me-1"></i>
+                                                @log.ActionDate.ToString("dd.MM.yyyy HH:mm")
+                                            </small>
+                                        </div>
+                                        
+                                        @if (!string.IsNullOrWhiteSpace(log.NewValue))
+                                        {
+                                            <div class="text-muted small mb-1">
+                                                <strong>Yeni değer:</strong> @log.NewValue
+                                            </div>
+                                        }
+                                        
+                                        @if (!string.IsNullOrWhiteSpace(log.OldValue))
+                                        {
+                                            <div class="text-muted small mb-1">
+                                                <strong>Eski değer:</strong> @log.OldValue
+                                            </div>
+                                        }
+                                        
+                                        @if (!string.IsNullOrWhiteSpace(log.UserId))
+                                        {
+                                            <div class="text-muted small">
+                                                <i class="fas fa-user me-1"></i>
+                                                <span>@log.UserId</span>
+                                                @if (!string.IsNullOrWhiteSpace(log.IpAddress))
+                                                {
+                                                    <span class="ms-2">
+                                                        <i class="fas fa-map-marker-alt me-1"></i>@log.IpAddress
+                                                    </span>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-history fa-3x mb-3"></i>
+                        <p class="mb-0">Henüz işlem geçmişi bulunmuyor.</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Yan Panel -->
+    <div class="col-lg-4">
+        <!-- Talep Bilgileri -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-info-circle me-2 text-primary"></i>Talep Bilgileri
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="text-muted small">Oluşturan Kişi</label>
+                        <div class="d-flex align-items-center">
+                            <div class="user-avatar me-2">
+                                @(Model.Request.CreatedBy?.FullName?.Substring(0, 1).ToUpper() ?? "?")
+                            </div>
+                            <div>
+                                <div class="fw-bold">@(Model.Request.CreatedBy?.FullName ?? "Bilinmiyor")</div>
+                                <small class="text-muted">@(Model.Request.CreatedBy?.UserName ?? "")</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="text-muted small">Atanan Kişi</label>
+                        <div class="d-flex align-items-center">
+                            @if (Model.Request.AssignedTo != null)
+                            {
+                                <div class="user-avatar me-2">
+                                    @Model.Request.AssignedTo.FullName.Substring(0, 1).ToUpper()
+                                </div>
+                                <div>
+                                    <div class="fw-bold">@Model.Request.AssignedTo.FullName</div>
+                                    <small class="text-muted">@Model.Request.AssignedTo.UserName</small>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-muted">
+                                    <i class="fas fa-user-slash me-2"></i>Atanmamış
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="col-6">
+                        <label class="text-muted small">Oluşturma Tarihi</label>
+                        <div class="fw-bold">@Model.Request.CreateDate.ToString("dd.MM.yyyy")</div>
+                        <small class="text-muted">@Model.Request.CreateDate.ToString("HH:mm")</small>
+                    </div>
+
+                    @if (Model.Request.ApprovalDate.HasValue)
+                    {
+                        <div class="col-6">
+                            <label class="text-muted small">Onay Tarihi</label>
+                            <div class="fw-bold">@Model.Request.ApprovalDate?.ToString("dd.MM.yyyy")</div>
+                            <small class="text-muted">@Model.Request.ApprovalDate?.ToString("HH:mm")</small>
+                        </div>
+                    }
+
+                    @if (Model.Request.ProcessingDate.HasValue)
+                    {
+                        <div class="col-6">
+                            <label class="text-muted small">İşleme Alınma</label>
+                            <div class="fw-bold">@Model.Request.ProcessingDate?.ToString("dd.MM.yyyy")</div>
+                            <small class="text-muted">@Model.Request.ProcessingDate?.ToString("HH:mm")</small>
+                        </div>
+                    }
+
+                    @if (Model.Request.CompletionDate.HasValue)
+                    {
+                        <div class="col-6">
+                            <label class="text-muted small">Tamamlanma Tarihi</label>
+                            <div class="fw-bold">@Model.Request.CompletionDate?.ToString("dd.MM.yyyy")</div>
+                            <small class="text-muted">@Model.Request.CompletionDate?.ToString("HH:mm")</small>
+                        </div>
+                    }
+
+                    @if (Model.Request.EstimatedDuration.HasValue)
+                    {
+                        <div class="col-6">
+                            <label class="text-muted small">Tahmini Süre</label>
+                            <div class="fw-bold">@Model.Request.EstimatedDuration saat</div>
+                        </div>
+                    }
+
+                    @if (Model.Request.ExpirationDate.HasValue)
+                    {
+                        <div class="col-6">
+                            <label class="text-muted small">Bitiş Tarihi</label>
+                            <div class="fw-bold">@Model.Request.ExpirationDate?.ToString("dd.MM.yyyy")</div>
+                            <small class="text-muted">@Model.Request.ExpirationDate?.ToString("HH:mm")</small>
+                            
+                            @if (Model.Request.ExpirationDate < DateTime.Now && Model.Request.Status != "Bitti" && Model.Request.Status != "Iptal")
+                            {
+                                <div class="mt-1">
+                                    <small class="badge bg-danger">
+                                        <i class="fas fa-clock me-1"></i>Süresi Doldu!
+                                    </small>
+                                </div>
+                            }
+                            else if (Model.Request.ExpirationDate <= DateTime.Now.AddHours(24))
+                            {
+                                <div class="mt-1">
+                                    <small class="badge bg-warning text-dark">
+                                        <i class="fas fa-exclamation-triangle me-1"></i>Yakında Dolacak
+                                    </small>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- İşlemler -->
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="mb-0">
+                    <i class="fas fa-cogs me-2 text-primary"></i>İşlemler
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="@Url.Action("Index", "Request")" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Talep Listesine Dön
+                    </a>
+                    
+                    @if (Model.CanEdit)
+                    {
+                        <a href="@Url.Action("Edit", "Request", new { id = Model.Request.RequestId })" class="btn btn-outline-primary">
+                            <i class="fas fa-edit me-2"></i>Düzenle
+                        </a>
+                    }
+                    
+                    <button type="button" class="btn btn-outline-info" onclick="printRequest()">
+                        <i class="fas fa-print me-2"></i>Yazdır
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Durum değiştirme fonksiyonu
+        function changeStatus(requestId, newStatus) {
+            if (confirm('Talep durumunu değiştirmek istediğinizden emin misiniz?')) {
+                $.post('@Url.Action("ChangeStatus")', {
+                    id: requestId,
+                    newStatus: newStatus,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                })
+                .done(function(response) {
+                    if (response.success) {
+                        showAlert('success', response.message);
+                        // Sayfayı yenile
+                        setTimeout(function() {
+                            window.location.reload();
+                        }, 1500);
+                    } else {
+                        showAlert('danger', response.message);
+                    }
+                })
+                .fail(function() {
+                    showAlert('danger', 'Bir hata oluştu. Lütfen tekrar deneyin.');
+                });
+            }
+        }
+
+        // Not ekleme
+        $('#addNoteForm').submit(function(e) {
+            e.preventDefault();
+            
+            const noteText = $('#noteText').val().trim();
+            if (noteText.length < 3) {
+                showAlert('warning', 'Not en az 3 karakter olmalıdır.');
+                return;
+            }
+
+            // Not ekleme API çağrısı
+            $.ajax({
+                url: '@Url.Action("AddNote", "Request")',
+                type: 'POST',
+                data: {
+                    requestId: @Model.Request.RequestId,
+                    noteText: noteText,
+                    isPrivate: false,
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function(response) {
+                    if (response.success) {
+                        showAlert('success', response.message || 'Not başarıyla eklendi.');
+                        $('#noteText').val('');
+                        // Sayfayı yenile
+                        setTimeout(function() {
+                            window.location.reload();
+                        }, 1500);
+                    } else {
+                        showAlert('danger', response.message || 'Not eklenirken hata oluştu.');
+                    }
+                },
+                error: function() {
+                    showAlert('danger', 'Not eklenirken hata oluştu. Lütfen tekrar deneyin.');
+                }
+            });
+        });
+
+        // Alert gösterme fonksiyonu
+        function showAlert(type, message) {
+            const alertHtml = `
+                <div class="alert alert-${type} alert-dismissible fade show position-fixed" 
+                     style="top: 80px; right: 20px; z-index: 9999; min-width: 300px;" role="alert">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'warning' ? 'exclamation-triangle' : 'exclamation-circle'} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `;
+            $('body').append(alertHtml);
+            
+            setTimeout(function() {
+                $('.alert').alert('close');
+            }, 5000);
+        }
+    </script>
+
+    @Html.AntiForgeryToken()
+}
+
+<style>
+    .user-avatar {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #007bff, #0056b3);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+    
+    .card {
+        border-radius: 10px;
+    }
+    
+    .badge {
+        font-size: 0.8rem;
+    }
+    
+    .fs-6 {
+        font-size: 1rem !important;
+    }
+    
+    /* Timeline Styles */
+    .timeline {
+        position: relative;
+    }
+    
+    .timeline-item {
+        position: relative;
+    }
+    
+    .timeline-item:not(:last-child)::before {
+        content: '';
+        position: absolute;
+        left: 16px;
+        top: 40px;
+        bottom: -15px;
+        width: 2px;
+        background: #e9ecef;
+    }
+    
+    .timeline-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        border: 2px solid white;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    
+    .timeline-content {
+        border: 1px solid #e9ecef;
+        position: relative;
+    }
+    
+    .timeline-content::before {
+        content: '';
+        position: absolute;
+        left: -8px;
+        top: 15px;
+        border-top: 8px solid transparent;
+        border-bottom: 8px solid transparent;
+        border-right: 8px solid #e9ecef;
+    }
+    
+    .timeline-content::after {
+        content: '';
+        position: absolute;
+        left: -7px;
+        top: 15px;
+        border-top: 8px solid transparent;
+        border-bottom: 8px solid transparent;
+        border-right: 8px solid #f8f9fa;
+    }
+    
+    /* Professional Print Styles */
+    @@media print {
+        /* Hide interactive elements */
+        .btn, .dropdown, .modal, .alert, .fixed-top, .sticky-top,
+        .card:last-child, .print-hide, .navbar, footer {
+            display: none !important;
+        }
+        
+        /* Reset page layout for print */
+        body {
+            margin: 0;
+            padding: 20px;
+            font-size: 12pt;
+            line-height: 1.4;
+            color: #000 !important;
+            background: white !important;
+        }
+        
+        .container-fluid {
+            max-width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        
+        /* Print header */
+        .print-header {
+            border-bottom: 2px solid #000;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+        
+        .print-title {
+            font-size: 18pt;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+        
+        .print-subtitle {
+            font-size: 12pt;
+            text-align: center;
+            color: #666;
+        }
+        
+        /* Request details table */
+        .print-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+        
+        .print-table th,
+        .print-table td {
+            border: 1px solid #000;
+            padding: 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+        
+        .print-table th {
+            background-color: #f0f0f0 !important;
+            font-weight: bold;
+        }
+        
+        /* Timeline for print */
+        .timeline-print .timeline-item {
+            border-left: 2px solid #000;
+            margin-left: 10px;
+            padding-left: 15px;
+            margin-bottom: 10px;
+            page-break-inside: avoid;
+        }
+        
+        .timeline-print .timeline-content {
+            border: 1px solid #ccc;
+            padding: 8px;
+            background: #f9f9f9;
+        }
+        
+        /* Status badges for print */
+        .badge {
+            border: 1px solid #000 !important;
+            background: white !important;
+            color: black !important;
+            padding: 2px 6px;
+        }
+        
+        /* Print footer */
+        .print-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-size: 10pt;
+            border-top: 1px solid #000;
+            padding-top: 5px;
+        }
+        
+        /* Page breaks */
+        .page-break {
+            page-break-before: always;
+        }
+        
+        /* Hide scrollbars */
+        ::-webkit-scrollbar {
+            display: none;
+        }
+    }
+    
+    /* Note Styles */
+    .note-item {
+        transition: all 0.3s ease;
+        border-left: 4px solid #dee2e6;
+    }
+    
+    .note-item:hover {
+        border-left-color: #007bff;
+        box-shadow: 0 4px 8px rgba(0,123,255,0.1);
+    }
+    
+    .note-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(45deg, #007bff, #0056b3);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+    }
+    
+    .note-content {
+        margin-top: 10px;
+    }
+    
+    .note-text {
+        background: #f8f9fa;
+        padding: 10px;
+        border-radius: 8px;
+        margin-bottom: 8px;
+    }
+</style>
+
+<!-- Not Ekleme Modal -->
+@if (Model.CanAddNote)
+{
+    <div class="modal fade" id="addNoteModal" tabindex="-1" aria-labelledby="addNoteModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addNoteModalLabel">
+                        <i class="fas fa-plus-circle me-2"></i>Yeni Not Ekle
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="addNoteForm">
+                    <div class="modal-body">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" id="requestId" value="@Model.Request.RequestId" />
+                        
+                        <div class="mb-3">
+                            <label for="noteText" class="form-label">Not İçeriği <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="noteText" name="noteText" rows="5" 
+                                      placeholder="Notunuzu buraya yazın..." maxlength="1000" required></textarea>
+                            <div class="form-text">
+                                <span id="noteCharCount">0</span>/1000 karakter
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="noteType" class="form-label">Not Türü</label>
+                            <select class="form-select" id="noteType" name="noteType">
+                                <option value="Bilgi">Bilgi</option>
+                                <option value="Uyarı">Uyarı</option>
+                                <option value="Önemli">Önemli</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="isPrivate" name="isPrivate">
+                            <label class="form-check-label" for="isPrivate">
+                                <i class="fas fa-lock me-1"></i>Özel not (sadece atanan kişi ve ben görebilirim)
+                            </label>
+                        </div>
+                        
+                        <div class="alert alert-info mt-3">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Bilgi:</strong> Not eklendiğinde atanan kişiye bildirim gönderilir.
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-1"></i>İptal
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="saveNoteBtn">
+                            <span class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+                            <i class="fas fa-save me-1"></i>Not Ekle
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Not Düzenleme Modal -->
+<div class="modal fade" id="editNoteModal" tabindex="-1" aria-labelledby="editNoteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editNoteModalLabel">
+                    <i class="fas fa-edit me-2"></i>Notu Düzenle
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editNoteForm">
+                <div class="modal-body">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="editNoteId" />
+                    
+                    <div class="mb-3">
+                        <label for="editNoteText" class="form-label">Not İçeriği <span class="text-danger">*</span></label>
+                        <textarea class="form-control" id="editNoteText" name="noteText" rows="5" 
+                                  placeholder="Notunuzu buraya yazın..." maxlength="1000" required></textarea>
+                        <div class="form-text">
+                            <span id="editNoteCharCount">0</span>/1000 karakter
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i>İptal
+                    </button>
+                    <button type="submit" class="btn btn-primary" id="updateNoteBtn">
+                        <span class="spinner-border spinner-border-sm me-2 d-none" role="status"></span>
+                        <i class="fas fa-save me-1"></i>Güncelle
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+<script>
+$(document).ready(function() {
+    
+    // SignalR Connection
+    const connection = new signalR.HubConnectionBuilder()
+        .withUrl("/notificationHub")
+        .build();
+    
+    // Start SignalR connection
+    connection.start().then(function () {
+        console.log('SignalR Connected');
+    }).catch(function (err) {
+        console.error('SignalR Connection Error: ', err);
+    });
+    
+    // Listen for notifications
+    connection.on("ReceiveNotification", function (notification) {
+        showNotification(notification);
+    });
+    
+    // Character count for note text
+    $('#noteText').on('input', function() {
+        const count = $(this).val().length;
+        $('#noteCharCount').text(count);
+        
+        if (count > 1000) {
+            $('#noteCharCount').addClass('text-danger');
+        } else {
+            $('#noteCharCount').removeClass('text-danger');
+        }
+    });
+    
+    $('#editNoteText').on('input', function() {
+        const count = $(this).val().length;
+        $('#editNoteCharCount').text(count);
+        
+        if (count > 1000) {
+            $('#editNoteCharCount').addClass('text-danger');
+        } else {
+            $('#editNoteCharCount').removeClass('text-danger');
+        }
+    });
+    
+    // Add Note Form Submission
+    $('#addNoteForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const noteText = $('#noteText').val().trim();
+        if (!noteText) {
+            showAlert('danger', 'Not içeriği boş olamaz!');
+            return;
+        }
+        
+        const $submitBtn = $('#saveNoteBtn');
+        const $spinner = $submitBtn.find('.spinner-border');
+        
+        // Show loading state
+        $submitBtn.prop('disabled', true);
+        $spinner.removeClass('d-none');
+        
+        const formData = {
+            requestId: $('#requestId').val(),
+            noteText: noteText,
+            isPrivate: $('#isPrivate').is(':checked')
+        };
+        
+        $.ajax({
+            url: '@Url.Action("AddNote", "Request")',
+            type: 'POST',
+            data: formData,
+            headers: {
+                'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Add note to UI
+                    addNoteToUI({
+                        noteId: response.noteId,
+                        noteText: noteText,
+                        createdAt: response.createdAt,
+                        addedBy: response.addedBy,
+                        isPrivate: $('#isPrivate').is(':checked'),
+                        noteType: $('#noteType').val()
+                    });
+                    
+                    // Reset form and close modal
+                    $('#addNoteForm')[0].reset();
+                    $('#noteCharCount').text('0');
+                    $('#addNoteModal').modal('hide');
+                    
+                    showAlert('success', response.message);
+                } else {
+                    showAlert('danger', response.message);
+                }
+            },
+            error: function() {
+                showAlert('danger', 'Not eklenirken hata oluştu!');
+            },
+            complete: function() {
+                // Hide loading state
+                $submitBtn.prop('disabled', false);
+                $spinner.addClass('d-none');
+            }
+        });
+    });
+    
+    // Edit Note Form Submission
+    $('#editNoteForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const noteText = $('#editNoteText').val().trim();
+        const noteId = $('#editNoteId').val();
+        
+        if (!noteText) {
+            showAlert('danger', 'Not içeriği boş olamaz!');
+            return;
+        }
+        
+        const $submitBtn = $('#updateNoteBtn');
+        const $spinner = $submitBtn.find('.spinner-border');
+        
+        // Show loading state
+        $submitBtn.prop('disabled', true);
+        $spinner.removeClass('d-none');
+        
+        $.ajax({
+            url: '@Url.Action("UpdateNote", "Request")',
+            type: 'POST',
+            data: {
+                noteId: noteId,
+                noteText: noteText
+            },
+            headers: {
+                'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Update note in UI
+                    updateNoteInUI(noteId, noteText, response.updatedAt);
+                    
+                    // Close modal
+                    $('#editNoteModal').modal('hide');
+                    
+                    showAlert('success', response.message);
+                } else {
+                    showAlert('danger', response.message);
+                }
+            },
+            error: function() {
+                showAlert('danger', 'Not güncellenirken hata oluştu!');
+            },
+            complete: function() {
+                // Hide loading state
+                $submitBtn.prop('disabled', false);
+                $spinner.addClass('d-none');
+            }
+        });
+    });
+});
+
+// Show notification toast
+function showNotification(notification) {
+    // Create toast HTML
+    const toast = $(`
+        <div class="toast align-items-center text-bg-primary border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <strong>${notification.title}</strong><br>
+                    ${notification.message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    `);
+    
+    // Add to toast container
+    if (!$('#toastContainer').length) {
+        $('body').append('<div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3"></div>');
+    }
+    
+    $('#toastContainer').append(toast);
+    
+    // Show toast
+    const bsToast = new bootstrap.Toast(toast[0]);
+    bsToast.show();
+    
+    // Remove after hidden
+    toast.on('hidden.bs.toast', function() {
+        $(this).remove();
+    });
+}
+
+// Add note to UI
+function addNoteToUI(noteData) {
+    const noteHtml = `
+        <div class="note-item mb-3 p-3 border rounded" data-note-id="${noteData.noteId}">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div class="d-flex align-items-center">
+                    <div class="note-avatar me-2">
+                        <i class="fas fa-user-circle fa-2x text-muted"></i>
+                    </div>
+                    <div>
+                        <strong class="note-author">${noteData.addedBy}</strong>
+                        <small class="text-muted d-block">
+                            <i class="fas fa-clock me-1"></i>
+                            ${noteData.createdAt}
+                        </small>
+                    </div>
+                </div>
+                <div class="note-actions">
+                    ${noteData.isPrivate ? '<span class="badge bg-warning me-2"><i class="fas fa-lock"></i> Özel</span>' : ''}
+                    <div class="dropdown">
+                        <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <button type="button" class="dropdown-item" onclick="editNote(${noteData.noteId})">
+                                    <i class="fas fa-edit me-2"></i>Düzenle
+                                </button>
+                            </li>
+                            <li>
+                                <button type="button" class="dropdown-item text-danger" onclick="deleteNote(${noteData.noteId})">
+                                    <i class="fas fa-trash me-2"></i>Sil
+                                </button>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="note-content">
+                <div class="note-text">${noteData.noteText}</div>
+                <div class="note-type-badge">
+                    <span class="badge ${getNoteTypeBadgeClass(noteData.noteType)}">${noteData.noteType}</span>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // If no notes exist, remove empty state and add notes
+    if ($('#notesContainer .text-center').length) {
+        $('#notesContainer').html(noteHtml);
+        
+        // Update header badge
+        $('.card-header .badge').remove();
+        $('.card-header h5').append('<span class="badge bg-info">1</span>');
+    } else {
+        // Prepend to existing notes
+        $('#notesContainer').prepend(noteHtml);
+        
+        // Update counter
+        const currentCount = parseInt($('.card-header .badge').text()) || 0;
+        $('.card-header .badge').text(currentCount + 1);
+    }
+}
+
+// Update note in UI
+function updateNoteInUI(noteId, newText, updatedAt) {
+    const $noteItem = $(`.note-item[data-note-id="${noteId}"]`);
+    
+    // Update text
+    $noteItem.find('.note-text').text(newText);
+    
+    // Update timestamp
+    const $timeStamp = $noteItem.find('small.text-muted');
+    if (updatedAt) {
+        $timeStamp.append(`<span class="ms-2"><i class="fas fa-edit me-1"></i>Düzenlendi: ${updatedAt}</span>`);
+    }
+}
+
+// Edit note
+function editNote(noteId) {
+    const $noteItem = $(`.note-item[data-note-id="${noteId}"]`);
+    const noteText = $noteItem.find('.note-text').text();
+    
+    $('#editNoteId').val(noteId);
+    $('#editNoteText').val(noteText);
+    $('#editNoteCharCount').text(noteText.length);
+    
+    $('#editNoteModal').modal('show');
+}
+
+// Delete note
+function deleteNote(noteId) {
+    if (!confirm('Bu notu silmek istediğinizden emin misiniz?')) {
+        return;
+    }
+    
+    $.ajax({
+        url: '@Url.Action("DeleteNote", "Request")',
+        type: 'POST',
+        data: { noteId: noteId },
+        headers: {
+            'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+        },
+        success: function(response) {
+            if (response.success) {
+                // Remove note from UI
+                $(`.note-item[data-note-id="${noteId}"]`).fadeOut(300, function() {
+                    $(this).remove();
+                    
+                    // Update counter
+                    const currentCount = parseInt($('.card-header .badge').text()) || 0;
+                    const newCount = Math.max(0, currentCount - 1);
+                    
+                    if (newCount === 0) {
+                        $('.card-header .badge').remove();
+                        $('#notesContainer').html(`
+                            <div class="text-center text-muted py-4">
+                                <i class="fas fa-comments fa-3x mb-3"></i>
+                                <p class="mb-0">Henüz not eklenmemiş.</p>
+                            </div>
+                        `);
+                    } else {
+                        $('.card-header .badge').text(newCount);
+                    }
+                });
+                
+                showAlert('success', response.message);
+            } else {
+                showAlert('danger', response.message);
+            }
+        },
+        error: function() {
+            showAlert('danger', 'Not silinirken hata oluştu!');
+        }
+    });
+}
+
+// Get note type badge class
+function getNoteTypeBadgeClass(noteType) {
+    switch(noteType) {
+        case 'Bilgi': return 'bg-info';
+        case 'Uyarı': return 'bg-warning';
+        case 'Önemli': return 'bg-danger';
+        default: return 'bg-secondary';
+    }
+}
+
+// Professional Print Function
+function printRequest() {
+    // Create print-specific content
+    const printContent = createPrintContent();
+    
+    // Open new window for printing
+    const printWindow = window.open('', '_blank', 'width=800,height=600');
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    
+    // Auto print after content loads
+    printWindow.onload = function() {
+        printWindow.print();
+        printWindow.close();
+    };
+}
+
+function createPrintContent() {
+    const request = @Html.Raw(Json.Serialize(new {
+        Id = Model.Request.RequestId,
+        Title = Model.Request.Title,
+        Message = Model.Request.Message,
+        Status = Model.Request.Status,
+        Priority = Model.Request.Priority,
+        CreateDate = Model.Request.CreateDate.ToString("dd.MM.yyyy HH:mm"),
+        ExpirationDate = Model.Request.ExpirationDate?.ToString("dd.MM.yyyy HH:mm"),
+        ApproveDate = Model.Request.ApproveDate?.ToString("dd.MM.yyyy HH:mm"),
+                        ProcessDate = Model.Request.ProcessingDate?.ToString("dd.MM.yyyy HH:mm"),
+        CompletionDate = Model.Request.CompletionDate?.ToString("dd.MM.yyyy HH:mm"),
+        EstimatedDuration = Model.Request.EstimatedDuration,
+        CreatedBy = Model.Request.CreatedBy?.FullName ?? "Bilinmiyor",
+        AssignedTo = Model.Request.AssignedTo?.FullName ?? "Atanmamış"
+    }));
+
+    const auditLogs = @Html.Raw(Json.Serialize(Model.AuditLogs.Select(log => new {
+        Description = log.Description,
+        ActionDate = log.ActionDate.ToString("dd.MM.yyyy HH:mm"),
+        ActionType = log.ActionType,
+        OldValue = log.OldValue,
+        NewValue = log.NewValue
+    })));
+
+                const notes = @Html.Raw(Json.Serialize(Model.Notes.Where(n => n.IsActive).Select(note => new {
+                NoteText = note.NoteText,
+                CreatedAt = note.CreatedAt.ToString("dd.MM.yyyy HH:mm"),
+                CreatedBy = note.AddedBy?.FullName ?? "Bilinmiyor",
+                IsPrivate = note.IsPrivate
+            })));
+
+    return `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <title>Talep #${request.Id} - ${request.Title}</title>
+            <style>
+                body { 
+                    font-family: Arial, sans-serif; 
+                    margin: 20px; 
+                    font-size: 12pt; 
+                    line-height: 1.4; 
+                }
+                .header {
+                    text-align: center;
+                    border-bottom: 2px solid #000;
+                    padding-bottom: 10px;
+                    margin-bottom: 20px;
+                }
+                .title { 
+                    font-size: 18pt; 
+                    font-weight: bold; 
+                    margin-bottom: 5px; 
+                }
+                .subtitle { 
+                    font-size: 12pt; 
+                    color: #666; 
+                }
+                .section { 
+                    margin-bottom: 20px; 
+                }
+                .section-title { 
+                    font-size: 14pt; 
+                    font-weight: bold; 
+                    border-bottom: 1px solid #ccc; 
+                    padding-bottom: 5px; 
+                    margin-bottom: 10px; 
+                }
+                .info-table { 
+                    width: 100%; 
+                    border-collapse: collapse; 
+                    margin-bottom: 15px; 
+                }
+                .info-table th, .info-table td { 
+                    border: 1px solid #000; 
+                    padding: 8px; 
+                    text-align: left; 
+                }
+                .info-table th { 
+                    background-color: #f0f0f0; 
+                    font-weight: bold; 
+                    width: 150px; 
+                }
+                .message-box { 
+                    border: 1px solid #ccc; 
+                    padding: 10px; 
+                    background-color: #f9f9f9; 
+                    margin-bottom: 15px; 
+                }
+                .timeline-item { 
+                    border-left: 2px solid #ccc; 
+                    margin-left: 10px; 
+                    padding-left: 15px; 
+                    margin-bottom: 10px; 
+                }
+                .footer { 
+                    position: fixed; 
+                    bottom: 0; 
+                    left: 0; 
+                    right: 0; 
+                    text-align: center; 
+                    font-size: 10pt; 
+                    border-top: 1px solid #000; 
+                    padding-top: 5px; 
+                }
+                .page-break { page-break-before: always; }
+                @@media print {
+                    .footer { position: fixed; bottom: 20px; }
+                }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <div class="title">TALEBİP YÖNETİM SİSTEMİ</div>
+                <div class="subtitle">Talep Detay Raporu</div>
+                <div style="font-size: 10pt; margin-top: 10px;">
+                    Yazdırma Tarihi: ${new Date().toLocaleDateString('tr-TR')} ${new Date().toLocaleTimeString('tr-TR')}
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">TALEP BİLGİLERİ</div>
+                <table class="info-table">
+                    <tr><th>Talep No</th><td>#${request.Id}</td></tr>
+                    <tr><th>Başlık</th><td>${request.Title}</td></tr>
+                    <tr><th>Durum</th><td>${getStatusText(request.Status)}</td></tr>
+                    <tr><th>Öncelik</th><td>${request.Priority}</td></tr>
+                    <tr><th>Oluşturan</th><td>${request.CreatedBy}</td></tr>
+                    <tr><th>Atanan</th><td>${request.AssignedTo}</td></tr>
+                    <tr><th>Oluşturma Tarihi</th><td>${request.CreateDate}</td></tr>
+                    ${request.ExpirationDate ? `<tr><th>Bitiş Tarihi</th><td>${request.ExpirationDate}</td></tr>` : ''}
+                    ${request.EstimatedDuration ? `<tr><th>Tahmini Süre</th><td>${request.EstimatedDuration} saat</td></tr>` : ''}
+                </table>
+            </div>
+
+            <div class="section">
+                <div class="section-title">TALEP DETAYI</div>
+                <div class="message-box">${request.Message}</div>
+            </div>
+
+            ${notes.length > 0 ? `
+            <div class="section">
+                <div class="section-title">NOTLAR</div>
+                ${notes.map(note => `
+                    <div class="timeline-item">
+                        <strong>${note.CreatedAt}</strong>
+                        ${note.IsPrivate ? ' <em>(Özel Not)</em>' : ''}
+                        <div style="margin-top: 5px;">${note.NoteText}</div>
+                    </div>
+                `).join('')}
+            </div>
+            ` : ''}
+
+            <div class="section ${notes.length > 5 ? 'page-break' : ''}">
+                <div class="section-title">İŞLEM GEÇMİŞİ</div>
+                ${auditLogs.map(log => `
+                    <div class="timeline-item">
+                        <strong>${log.Description}</strong> - ${log.ActionDate}
+                        ${log.NewValue ? `<div style="margin-top: 3px; font-size: 10pt; color: #666;">Yeni değer: ${log.NewValue}</div>` : ''}
+                        ${log.OldValue ? `<div style="margin-top: 3px; font-size: 10pt; color: #666;">Eski değer: ${log.OldValue}</div>` : ''}
+                    </div>
+                `).join('')}
+            </div>
+
+            <div class="footer">
+                <div>Talep Yönetim Sistemi - Sayfa 1 - Yazdırıldı: ${new Date().toLocaleDateString('tr-TR')}</div>
+            </div>
+        </body>
+        </html>
+    `;
+}
+
+function getStatusText(status) {
+    switch(status) {
+        case 'Bekliyor': return 'Bekliyor';
+        case 'Onaylandi': return 'Onaylandı';
+        case 'IslemeAlindi': return 'İşleme Alındı';
+        case 'Bitti': return 'Tamamlandı';
+        case 'Iptal': return 'İptal Edildi';
+        default: return status;
+    }
+}
+
+// Show alert
+function showAlert(type, message) {
+    const alertHtml = `
+        <div class="alert alert-${type} alert-dismissible fade show" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    // Add to top of page
+    $('.container-fluid').prepend(alertHtml);
+    
+    // Auto remove after 5 seconds
+    setTimeout(function() {
+        $('.alert').fadeOut();
+    }, 5000);
+}
+</script>
