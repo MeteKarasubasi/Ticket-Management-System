@@ -24,3 +24,8 @@ TicketManagementSystem/TicketManagement.UI/Logs/
 .DS_Store
 Thumbs.db
 .cursor/
+
+appsettings.Development.json
+appsettings.Production.json
+bin/
+obj/
